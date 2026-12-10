@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diabetes Risk Triage</title>
+<style>
+:root{
+  --ink:#1b2236; --ink2:#4a5468; --muted:#6b7488; --bg:#f5f4ef; --card:#fffefb; --line:#e3e0d6;
+  --gold:#c9a24a; --gold-d:#8f6d1c; --gold-l:#f3e6bf; --gray:#8a93a8; --gray-l:#e6e8ee;
+  --low:#dce6f4; --med:#f3e2aa; --high:#b5531a; --ok:#2f7d5b;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{background:var(--ink);color:#fff;padding:22px 20px 26px}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+header h1{margin:0;font-size:clamp(26px,5vw,36px);letter-spacing:-.01em}
+header p{margin:6px 0 0;color:#c9cfdd;font-size:17px}
+.kicker{color:var(--gold);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px;margin-bottom:4px}
+.answers{margin:-14px auto 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ans{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px rgba(27,34,54,.06)}
+.ans h2{margin:0 0 6px;font-size:14px;color:var(--gold-d);text-transform:uppercase;letter-spacing:.05em}
+.ans p{margin:0;font-size:17px;line-height:1.4}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:18px 0;box-shadow:0 2px 8px rgba(27,34,54,.05);overflow:hidden}
+.card>h2{margin:0;background:var(--ink);color:#fff;font-size:19px;padding:13px 20px;display:flex;gap:12px;align-items:center}
+.card>h2 .n{background:var(--gold);color:var(--ink);width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.body{padding:18px 20px 22px}
+.lead{color:var(--ink2);margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 28px}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tlabel{font-size:17px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:9px;overflow:hidden;flex:none}
+.seg button{border:0;background:#fff;color:var(--ink);font-weight:600;font-size:16px;font-family:inherit;padding:8px 16px;min-width:56px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.seg.wide button{padding:10px 18px}
+h3{margin:22px 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:var(--gold-d)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--ink2);font-weight:600}
+select,input[type=number],input[type=text]{font:17px inherit;font-family:inherit;color:var(--ink);padding:10px 12px;border:1.5px solid #c9ccd6;border-radius:9px;background:#fff;width:100%;min-height:44px}
+select:focus,input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.picks{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 28px}
+.hw{display:flex;gap:8px}
+.hw label{flex:1}
+.eng{background:#f0eee5;border-radius:10px;padding:10px 14px;margin-top:16px;font-size:15px;color:var(--ink2)}
+.warn{color:var(--high);font-weight:600;font-size:15px;margin-top:6px}
+.addrow{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:18px}
+.addrow label.f{flex:1;min-width:180px}
+.btn{background:var(--gold);color:var(--ink);border:0;border-radius:10px;font-weight:700;font-size:17px;font-family:inherit;padding:12px 22px;cursor:pointer;min-height:46px}
+.btn:hover{background:#d6b25e}
+.btn.ghost{background:#fff;border:1.5px solid var(--ink);color:var(--ink)}
+.chip{background:var(--gold-l);border-radius:20px;padding:8px 14px;font-size:16px}
+.wrow{display:grid;grid-template-columns:minmax(150px,230px) 1fr 54px 72px;gap:10px;align-items:center;padding:5px 0}
+.wname{font-size:16px}
+.wbar{background:#f0eee5;border-radius:5px;height:20px;overflow:hidden}
+.wbar i{display:block;height:100%;border-radius:5px}
+.wbar i.up{background:var(--gold)} .wbar i.down{background:var(--gray)}
+.wval{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.tag{font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;text-align:center}
+.tag.big{background:var(--ink);color:#fff} .tag.medium{background:var(--gold-l);color:var(--ink)} .tag.small{background:var(--gray-l);color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--ink2);margin-top:12px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.scorebox{display:flex;flex-wrap:wrap;gap:20px;align-items:center}
+.bignum{font-size:84px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.sub{font-size:15px;color:var(--muted)}
+.tier-chip{display:inline-block;font-weight:800;border-radius:10px;padding:8px 16px;font-size:20px;color:var(--ink)}
+.tier-chip.low{background:var(--low)} .tier-chip.medium{background:var(--med)} .tier-chip.high{background:var(--high);color:#fff}
+.tier-chip.sm{font-size:14px;padding:3px 10px;border-radius:8px}
+#tierBar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:16px 0 4px}
+#tierBar span{text-align:center;font-weight:700;border-radius:8px;padding:8px 4px;opacity:.45;font-size:16px}
+#tierBar span.on{opacity:1;outline:3px solid var(--ink)}
+#tierBar span[data-t=Low]{background:var(--low)} #tierBar span[data-t=Medium]{background:var(--med)} #tierBar span[data-t=High]{background:var(--high);color:#fff}
+.reasons{font-size:18px;font-weight:600;margin:12px 0}
+.box{background:#f0eee5;border-radius:12px;padding:14px 18px;margin-top:16px}
+.box .big{font-size:32px;font-weight:800;letter-spacing:-.01em}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.out{background:#f0eee5;border-radius:12px;padding:12px 16px;margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 30px;align-items:baseline}
+.out .big{font-size:36px;font-weight:800}
+.settings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 6px}
+.settings button{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:14px 8px;font-weight:800;font-size:19px;font-family:inherit;color:var(--ink);cursor:pointer;position:relative;min-height:60px}
+.settings button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.fitmark{display:block;font-size:12px;font-weight:700;color:var(--gold-d);text-transform:uppercase;letter-spacing:.05em}
+.settings button[aria-pressed="true"] .fitmark{color:var(--gold)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line);font-size:16px}
+thead th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+tbody td small{color:var(--muted)}
+tr.sel{background:var(--gold-l)} tr.sel th,tr.sel td{border-bottom-color:var(--gold)}
+.fit,.chosen{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;vertical-align:1px}
+.fit{background:var(--ok);color:#fff} .chosen{background:var(--ink);color:#fff}
+.note{font-size:15px;color:var(--muted);margin:10px 0 0}
+.rec{background:var(--ink);color:#fff;border-radius:12px;padding:18px 22px}
+.rec h3.h{margin:0;color:#fff;font-size:clamp(26px,5vw,36px);text-transform:none;letter-spacing:-.01em}
+.rec p{margin:8px 0 0;color:#e6e9f2;font-size:18px}
+.rec b{color:var(--gold)}
+.widen{background:var(--gold-l);border-radius:12px;padding:12px 18px;margin:14px 0 0;font-size:18px}
+.ex{background:var(--gray-l);color:var(--ink2);font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px}
+.referbadge{background:var(--gold);color:var(--ink);font-weight:800;border-radius:6px;padding:2px 9px;font-size:14px}
+.muted{color:var(--muted)} .num{font-weight:800;font-size:20px}
+.why{font-size:15px;color:var(--ink2)}
+tr.refer{background:#fbf3d9}
+.x{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:6px 8px}
+.limits li{margin:8px 0}
+.scroll{overflow-x:auto}
+footer{color:var(--muted);font-size:14px;padding:6px 0 40px}
+@media(max-width:700px){
+  body{font-size:16px}
+  .answers,.row3,.grid2,.picks{grid-template-columns:1fr}
+  .wrow{grid-template-columns:1fr 54px 66px;grid-template-areas:"n n n" "b v t"}
+  .wname{grid-area:n}.wbar{grid-area:b}.wval{grid-area:v}.tag{grid-area:t}
+  .bignum{font-size:68px}
+  .why{display:none}
+  th,td{padding:9px 5px;font-size:15px}
+}
+.det{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fbfaf6}
+.det summary{cursor:pointer;font-weight:700;font-size:16px}
+.rep{border-radius:10px;padding:12px 16px;border:1.5px solid var(--line);background:#fff}
+.rep.good{border-color:var(--ok)} .rep.warnrep{border-color:var(--gold)} .rep.bad{border-color:var(--high)}
+.rep ul{margin:6px 0 0;padding-left:20px}
+.repstats{display:flex;gap:22px;margin:8px 0;font-size:17px} .repstats b{font-size:20px}
+.errs{margin-top:10px} .errs td,.errs th{font-size:14px;vertical-align:top}
+code{background:#f0eee5;border-radius:5px;padding:1px 6px;font-size:14px}
+.tog .seg{border:0;border-radius:0;overflow:visible;gap:10px}
+.tog .seg button{border:2px solid var(--ink);border-radius:10px;width:80px;min-width:80px;min-height:44px;padding:8px 16px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tog .seg button+button{border-left:2px solid var(--ink)}
+.tog .seg button:hover{background:var(--gold-l)}
+.tog .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.tog .seg button[aria-pressed="true"]::before{content:"✓";font-weight:800;color:var(--gold)}
+.wmore{margin-top:12px}
+
+header .wrap{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between}
+.hd-text{flex:1;min-width:260px}
+.modesw{display:inline-flex;border:1.5px solid #5a6480;border-radius:10px;overflow:hidden;flex:none;margin-top:4px}
+.modesw button{background:transparent;color:#c9cfdd;border:0;font-weight:700;font-size:15px;font-family:inherit;padding:9px 16px;cursor:pointer;min-height:42px}
+.modesw button[aria-pressed="true"]{background:var(--gold);color:var(--ink)}
+.demobar{background:var(--gold-l);border-bottom:2px solid var(--gold);padding:10px 16px;font-size:16px;text-align:center}
+.panel{padding-top:28px}
+.tl{flex:1;min-width:0}
+.hint{display:block;font-size:14px;color:var(--muted);font-weight:400;line-height:1.3;margin-top:2px}
+.pctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px;align-items:end}
+.chk{display:flex;gap:10px;align-items:center;font-size:16px;min-height:44px}
+.chk input{width:22px;height:22px}
+.stsel{font-size:15px;padding:8px;border:1.5px solid #c9ccd6;border-radius:9px;min-height:40px;background:#fff;max-width:170px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.ctl input,.ctl select{font-size:16px;padding:9px 12px;border:1.5px solid #c9ccd6;border-radius:9px;min-height:44px;background:#fff}
+.ctl input{flex:1;min-width:200px}
+tr.inactive td{opacity:.55}
+tr.inactive td:nth-child(6){opacity:1}
+.pt.inactive summary{opacity:.6}
+.outchk{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.lockcard{max-width:520px;margin:0 auto}
+.lockcard .f{margin-bottom:12px}
+.pt{border:1.5px solid var(--line);border-radius:12px;margin:0 0 10px;background:#fff}
+.pt summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:14px 16px;min-height:52px}
+.pt summary::-webkit-details-marker{display:none}
+.pt summary::before{content:"▸";font-size:16px;color:var(--ink2)}
+.pt[open] summary::before{content:"▾"}
+.pt .pq{background:var(--ink);color:#fff;border-radius:50%;min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.pt .pn{font-weight:800;font-size:18px;flex:1;min-width:140px}
+.pt .pi{color:var(--muted);font-size:15px}
+.pt .ps{font-weight:800;font-size:20px}
+.pt .pb{padding:4px 16px 16px;border-top:1px solid var(--line)}
+.pt .pb .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
+.pt .pb .big{font-size:34px;font-weight:800}
+.tabs{display:flex;gap:6px;margin:18px 0 0;border-bottom:2px solid var(--line)}
+.tabs button{flex:1;background:#ebe8dc;border:2px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;padding:14px 10px 12px;font-weight:800;font-size:18px;font-family:inherit;color:var(--ink2);cursor:pointer;min-height:56px}
+.tabs button .sub2{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);border-color:var(--ink);border-bottom:2px solid var(--card);margin-bottom:-2px}
+.badge{background:var(--gold);color:var(--ink);border-radius:20px;font-size:13px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.card>h2.plain{background:var(--gold-l);color:var(--ink)}
+.pnote{background:#f0eee5;border-radius:10px;padding:12px 16px;margin:0 0 16px;font-size:17px}
+.left{font-weight:700;color:var(--ink2)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.thanks{text-align:center;padding:30px 10px}
+.thanks .big{font-size:30px;font-weight:800;margin-bottom:8px}
+.linkbtn{background:none;border:0;padding:0;font-weight:800;font-size:16px;font-family:inherit;color:var(--ink);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:3px;cursor:pointer}
+tr.viewing td{box-shadow:inset 0 -2px 0 var(--ink)}
+.who{font-size:16px;color:var(--ink2);margin:0 0 12px}
+.demo-target{outline:4px solid var(--gold);outline-offset:4px;border-radius:14px;box-shadow:0 0 0 9999px rgba(27,34,54,.0)}
+.card,.ans,#importBlock{scroll-margin-top:12px}
+body.demo{padding-bottom:360px}
+body.demo.coach-min{padding-bottom:110px}
+#coach{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(760px,calc(100% - 20px));background:var(--ink);color:#fff;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);z-index:50;border:2px solid var(--gold)}
+#coach .ch{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px 0;font-size:13px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+#coach .ch button{background:none;border:0;color:#c9cfdd;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;padding:6px 8px;min-height:36px}
+#coach h3.ct{margin:2px 16px 4px;font-size:22px;text-transform:none;letter-spacing:0;color:#fff}
+#coach .cb{padding:0 16px;font-size:16px;line-height:1.45;color:#e6e9f2;max-height:30vh;overflow:auto}
+#coach .cb p{margin:6px 0}
+#coach .cb b{color:var(--gold)}
+#coach .tries{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 0}
+#coach .tries button{background:var(--gold);color:var(--ink);border:0;border-radius:9px;font-weight:800;font-size:15px;font-family:inherit;padding:9px 14px;cursor:pointer;min-height:42px}
+#coach .tries .lbl{font-size:13px;color:#c9cfdd;font-weight:700;align-self:center}
+#coach .res{margin:10px 16px 0;background:#2a3250;border-radius:10px;padding:9px 12px;font-size:16px;color:#fff}
+#coach .nav{display:flex;justify-content:space-between;gap:8px;padding:12px 16px 14px}
+#coach .nav button{background:#fff;color:var(--ink);border:0;border-radius:9px;font-weight:800;font-size:16px;font-family:inherit;padding:10px 20px;cursor:pointer;min-height:44px}
+#coach .nav button.pri{background:var(--gold)}
+#coach .nav button[disabled]{opacity:.35;cursor:not-allowed}
+#coach.min .cb,#coach.min .tries,#coach.min .res{display:none}
+@media(max-width:700px){.tabs button{font-size:16px}.tabs button .sub2{display:none}#coach .cb{max-height:26vh}body.demo{padding-bottom:420px}}
+
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="hd-text">
+    <div class="kicker">Clinic care manager tool</div>
+    <h1>Diabetes Risk Triage</h1>
+    <p>Score a patient check-in survey, rank patients, and match how many get a lab test (A1C) to what your clinic can afford.</p>
+  </div>
+  <div class="modesw" role="group" aria-label="Mode">
+    <button type="button" id="modeLive" aria-pressed="true">Live mode</button>
+    <button type="button" id="modeDemo" aria-pressed="false">Demo mode</button>
+  </div>
+</div></header>
+<div class="demobar" id="demoBar" hidden><b>Demo mode.</b> Example data only. Nothing here is saved, and it never mixes with your real patients. Switch to Live mode any time.</div>
+
+<main class="wrap">
+  <div class="tabs" role="tablist" aria-label="Dashboard sides">
+    <button type="button" role="tab" id="tabPatient" aria-selected="true" aria-controls="panelPatient">Patient check-in<span class="sub2">For patients only</span></button>
+    <button type="button" role="tab" id="tabClinic" aria-selected="false" aria-controls="panelClinic">Clinic dashboard<span class="sub2">For the care team only</span></button>
+  </div>
+
+  <div id="panelPatient" class="panel" role="tabpanel" aria-labelledby="tabPatient">
+    <section class="card" id="sPatient"><h2 class="plain">Patient check-in</h2><div class="body">
+      <div id="patientForm">
+        <div class="pnote">Please answer every question. Your answers help your care team decide who gets a diabetes lab test first. This is not a diagnosis, and no results are shown on this screen.</div>
+        <label class="f" style="margin-bottom:18px">Full name<input id="pname" type="text" maxlength="60" autocomplete="off" placeholder="First and last name"></label>
+        <div class="grid2" id="toggles"></div>
+        <h3>A few more questions</h3>
+        <div class="picks">
+          <label class="f">General health<select id="GenHlth"></select></label>
+          <label class="f">Age group<select id="Age"></select></label>
+          <div class="f">Height and weight<span class="hint">Best measured by clinic staff. If you are not sure, ask the front desk.</span>
+            <div class="hw">
+              <label class="f"><span class="sub">feet</span><input id="ft" type="number" min="3" max="8" inputmode="numeric"></label>
+              <label class="f"><span class="sub">inches</span><input id="inch" type="number" min="0" max="11" inputmode="numeric"></label>
+              <label class="f"><span class="sub">pounds</span><input id="lb" type="number" min="50" max="700" inputmode="numeric"></label>
+            </div>
+          </div>
+          <label class="f">Sex<select id="Sex"><option value="">Select…</option><option value="0">Female</option><option value="1">Male</option></select></label>
+          <label class="f">Income<select id="Income"></select></label>
+          <label class="f">Education<select id="Education"></select></label>
+          <label class="f">Poor mental-health days (past 30)<span class="hint">Stress, depression and emotional problems. Enter 0 if none.</span><input id="MentHlth" type="number" min="0" max="30" inputmode="numeric" placeholder="0 to 30"></label>
+          <label class="f">Poor physical-health days (past 30)<span class="hint">Physical illness and injury. Enter 0 if none.</span><input id="PhysHlth" type="number" min="0" max="30" inputmode="numeric" placeholder="0 to 30"></label>
+        </div>
+        <div class="warn" id="bmiWarn" hidden>Please check your height and weight.</div>
+        <div class="addrow">
+          <label class="f">Patient ID (Optional - solely used for internal record-keeping, no impact on risk score)<input id="pid" type="text" maxlength="24" placeholder="e.g. P-0418"></label>
+          <button class="btn" id="addBtn" type="button">Submit check-in</button>
+          <span class="left" id="leftMsg"></span>
+        </div>
+      </div>
+      <div class="thanks" id="thanks" hidden>
+        <div class="big">Thank you!</div>
+        <p>Your check-in was sent to your care team. Please hand this screen back to the front desk.</p>
+        <button class="btn" id="newBtn" type="button">Start a new check-in</button>
+      </div>
+    </div></section>
+  </div>
+
+  <div id="panelLock" class="panel" hidden>
+    <section class="card lockcard"><h2 class="plain">Clinic dashboard is locked</h2><div class="body">
+      <p class="lead" id="lockMsg"></p>
+      <div id="lockSet" hidden>
+        <label class="f">New clinic PIN (4 to 8 digits)<input id="pin1" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>
+        <label class="f">Repeat PIN<input id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>
+        <button class="btn" id="pinSet" type="button">Set PIN</button>
+      </div>
+      <div id="lockEnter" hidden>
+        <label class="f">Clinic PIN<input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>
+        <button class="btn" id="pinGo" type="button">Unlock</button>
+        <p style="margin:14px 0 0"><button class="linkbtn" id="pinForgot" type="button">Forgot the PIN?</button></p>
+        <div id="forgotBox" hidden><p class="note">Resetting erases every saved check-in on this device so that nobody can use a reset to see patient information.</p>
+          <button class="btn ghost" id="pinForgotGo" type="button">Erase everything and reset the PIN</button></div>
+      </div>
+      <p class="note" id="lockErr" role="alert" style="color:#9a2b12;font-weight:700"></p>
+      <p class="note">This PIN is a front-desk lock stored in this browser. It keeps a patient from tapping into the care team’s side. It is not strong security, so use it on a device the clinic controls. The clinic side locks again when you return to the patient tab or after 2 minutes without use.</p>
+    </div></section>
+  </div>
+
+  <div id="panelClinic" class="panel" role="tabpanel" aria-labelledby="tabClinic" hidden>
+  <div class="answers" aria-label="Answers in 60 seconds">
+    <div class="ans"><h2>Who do we test first, and how many?</h2><p id="a1"></p></div>
+    <div class="ans"><h2>How many cases found and missed?</h2><p id="a2"></p></div>
+    <div class="ans"><h2>What does it cost to widen the net?</h2><p id="a3"></p></div>
+  </div>
+
+  <section class="card" id="sCheckins"><h2 class="plain">Checked-in patients</h2><div class="body">
+    <p class="lead" id="ciLead"></p>
+    <div id="ciList"></div>
+  </div></section>
+
+  <section class="card" id="sWeights"><h2><span class="n">1</span>What drives risk</h2><div class="body">
+    <p class="lead">Every answer has a weight. A clinician can explain the score from these.</p>
+    <div id="weights"></div>
+    <div class="wmore"><button class="btn ghost" id="wToggle" type="button" aria-expanded="false" aria-controls="weights"></button></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--gold)"></i>Gold raises risk</span>
+      <span><i class="sw" style="background:var(--gray)"></i>Gray lowers it</span>
+      <span>Big: 0.40 and up · Medium: 0.18 to 0.39 · Small: under 0.18</span>
+    </div>
+    <p class="note">Standardized log-odds from our model: associations, not causes. A cholesterol check likely marks contact with care, and the negative heavy-drinking weight likely reflects reporting bias. Weights are shared between related inputs (cardio risk count, BMI and age), so read the big picture, not each line alone.</p>
+  </div></section>
+
+  <section class="card" id="sScore"><h2><span class="n">2</span>Risk score</h2><div class="body">
+    <p class="who" id="who"></p>
+    <div class="scorebox">
+      <div><div class="bignum" id="scoreNum">–</div><div class="sub">ranking score out of 100,<br>not a % chance</div></div>
+      <span class="tier-chip low" id="tierChip">—</span>
+    </div>
+    <div id="tierBar"><span data-t="Low">Low</span><span data-t="Medium">Medium</span><span data-t="High">High</span></div>
+    <div class="sub">Low: score under 50 · Medium: 50 to 59 · High: 60 and up</div>
+    <div class="reasons"><span class="sub" style="display:block">Top reasons</span><span id="reasons"></span></div>
+    <div class="box">
+      <div class="big">82 in 100</div>
+      <p style="margin:4px 0 8px">Pick one person who has diabetes or prediabetes and one who doesn’t: the score ranks the first one higher 82 times in 100.</p>
+      <p style="margin:0"><b>Finds 76%</b> of at-risk adults (recall) · <b>34%</b> of those referred are positive (precision), at the Standard setting.</p>
+    </div>
+  </div></section>
+
+  <section class="card" id="sCapacity"><h2><span class="n">3</span>Clinic capacity</h2><div class="body">
+    <p class="lead">These are example numbers. Replace them with your clinic’s own.</p>
+    <div class="seg wide" id="modeSeg" role="group" aria-label="Capacity input method">
+      <button type="button" data-m="budget">Budget ÷ cost</button><button type="button" data-m="tests">Tests on hand</button>
+    </div>
+    <div class="row3" style="margin-top:16px">
+      <label class="f" id="budgetRow">Screening budget this month ($)<input id="budget" type="number" min="0" value="6000" inputmode="decimal"></label>
+      <label class="f" id="testsRow" hidden>Tests on hand<input id="tests" type="number" min="0" value="300" inputmode="numeric"></label>
+      <label class="f">Cost per lab test (A1C, $)<input id="cost" type="number" min="0" value="20" inputmode="decimal"></label>
+      <label class="f">Patients due for screening<input id="due" type="number" min="0" value="1000" inputmode="numeric"></label>
+    </div>
+    <div class="out"><span>Tests you can run <span class="big" id="testsOut">0</span></span><span>Share of patients due <span class="big" id="shareOut">0%</span></span></div>
+    <p class="note" id="capSentence"></p>
+    <p class="note">Dollar and patient figures are the clinic’s own inputs, not our data.</p>
+  </div></section>
+
+  <section class="card" id="sSetting"><h2><span class="n">4</span>Pick a setting</h2><div class="body">
+    <p class="lead">How wide to cast the net. Capacity picks the default. Staff can override.</p>
+    <div class="settings" id="settingSeg" role="group" aria-label="Referral setting">
+      <button type="button" data-i="0" aria-pressed="false">Narrower<span class="fitmark" hidden>fits</span></button>
+      <button type="button" data-i="1" aria-pressed="false">Standard<span class="fitmark" hidden>fits</span></button>
+      <button type="button" data-i="2" aria-pressed="false">Wider<span class="fitmark" hidden>fits</span></button>
+    </div>
+    <p class="note" id="fitNote" style="margin:4px 0 12px"></p>
+    <button class="btn ghost" id="resetSetting" type="button" hidden>Use the recommended setting</button>
+    <div class="scroll"><table id="cmpTable">
+      <thead><tr><th>Setting</th><th>Referred</th><th>Found</th><th>Missed</th><th>False +</th></tr></thead>
+      <tbody id="cmpBody"></tbody>
+    </table></div>
+    <p class="note" id="cmpNote"></p>
+    <p class="note">Standard is the 0.50 cutoff behind our 76% recall. Narrower and Wider raise and lower the cutoff. Based on 5-fold cross-validation.</p>
+  </div></section>
+
+  <section class="card" id="sRec"><h2><span class="n">5</span>Recommendation</h2><div class="body">
+    <div class="rec"><h3 class="h" id="recHead"></h3><p id="recSub"></p></div>
+    <div class="widen" id="widen"></div>
+
+    <div id="importBlock">
+    <h3>Add patients from a CSV</h3>
+    <p class="lead" style="margin-bottom:10px">Patients who finish the check-in appear below automatically. You can also upload a spreadsheet saved as CSV and the page scores every row. The file is read in your browser and is not uploaded anywhere.</p>
+    <div class="addrow" style="margin-top:0">
+      <a class="btn ghost" id="tplLink" href="#" style="text-decoration:none;display:inline-flex;align-items:center">Download CSV template</a>
+      <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Choose CSV file<input id="csvFile" type="file" accept=".csv,text/csv" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+    </div>
+    <div id="importReport" hidden style="margin-top:14px"></div>
+    <details class="det"><summary>What the CSV needs (23 columns, one row per patient)</summary>
+      <p class="note" style="margin-top:8px">Use these exact column names in the first row. Extra columns are ignored. The page computes BMI, BMI category, BMI × Age and cardio risk count itself. Rows with a blank or invalid value are rejected with the reason shown. Template rows with an ID starting “SAMPLE” are skipped.</p>
+      <p class="note"><b>Optional check:</b> add a column named <code>a1c_positive</code> (1 = lab confirmed diabetes or prediabetes, 0 = not). If at least 20 rows have it, the import report compares the ranking with your results. It is never used for scoring.</p>
+      <div class="scroll"><table><thead><tr><th>Column</th><th>What it is</th><th>Allowed values</th></tr></thead><tbody id="guideBody"></tbody></table></div>
+    </details>
+    <details class="det"><summary>Can’t download? Copy the template instead</summary>
+      <textarea id="tplText" readonly rows="5" style="width:100%;font:13px monospace;padding:8px;border:1.5px solid #c9ccd6;border-radius:9px;margin-top:8px"></textarea>
+      <button class="btn ghost" id="tplCopy" type="button" style="margin-top:8px">Copy template</button>
+      <p class="note">Paste into a text file, save as <code>.csv</code>, then open it in Excel or Google Sheets.</p>
+    </details>
+    </div>
+
+    <h3 id="listAnchor">Ranked patient list <span class="muted" style="text-transform:none;letter-spacing:0">· marked at <span class="hl-setting"></span></span></h3>
+    <div class="ctl"><input id="listSearch" type="search" placeholder="Search by name or patient ID" aria-label="Search patients">
+      <select id="listFilter" aria-label="Filter patients"><option value="all">All patients</option><option value="refer">Referred only</option><option value="open">Still waiting for a test</option></select></div>
+    <p class="note" id="listCount" style="margin:0 0 8px"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>Patient</th><th>Score</th><th>Tier</th><th>Refer</th><th>Status</th><th class="why">Top reasons</th><th></th></tr></thead>
+      <tbody id="listBody"></tbody>
+    </table></div>
+    <p class="note">Highest score first. Use a patient’s ID to see their score in section 2. Patients not referred this month keep their score and are re-screened at their next visit. Patients scoring 40 to 49 are referred only at Wider. Examples are illustrative; their scores are computed by the model.</p>
+    <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px"><button class="btn ghost" id="moreBtn" type="button" hidden>Show 100 more</button><button class="btn" id="csvBtn" type="button">Export list to CSV</button><button class="btn ghost" id="clearBtn" type="button" hidden>Clear list</button><button class="btn ghost" id="wipeBtn" type="button">Erase all saved data</button></div>
+    <p class="note" id="saveNote" style="margin-top:12px"></p>
+    <div id="csvBox" hidden style="margin-top:12px">
+      <p class="note" style="margin:0 0 6px">If your browser did not download the file, copy the CSV below and paste it into your scheduling sheet.</p>
+      <textarea id="csvText" readonly rows="5" style="width:100%;font:13px monospace;padding:8px;border:1.5px solid #c9ccd6;border-radius:9px"></textarea>
+      <button class="btn ghost" id="copyBtn" type="button" style="margin-top:8px">Copy CSV</button>
+    </div>
+  </div></section>
+
+  <section class="card" id="sLimits"><h2>Limits to keep in mind</h2><div class="body"><ul class="limits">
+    <li>A triage aid, not a diagnosis: every referral is confirmed with a lab test.</li>
+    <li>The score ranks patients; it is not a calibrated chance because the model uses balanced class weights.</li>
+    <li>Built on 2015 survey data. It assumes the clinic’s patients look like the survey (15.8% positive). A clinic with more at-risk patients would find more cases per test. We have not yet checked newer years or differences across states.</li>
+    <li>Answers are self-reported and describe current status. The tool cannot show who will develop diabetes later.</li>
+    <li>Weights are associations, not causes. A cholesterol check likely marks contact with care, and the negative alcohol weight likely reflects reporting bias.</li>
+    <li>The family history question is recorded for the care team but is not part of the score, because our survey data has no matching question.</li>
+    <li>Check-ins are saved only in the browser on this device, and the PIN is a front-desk lock, not strong security. A shared, secure patient record needs a proper backend and your clinic’s privacy review.</li>
+    <li>Cost figures are the clinic’s own inputs, not our data.</li>
+  </ul></div></section>
+  </div>
+  <footer>Data: CDC BRFSS 2015 (253,680 adults; 253,096 after dropping 584 rows with BMI over 70). Logistic regression, 24 inputs, 5-fold cross-validation, seed 42. Nothing you enter leaves this page.</footer>
+</main>
+
+<div id="coach" role="dialog" aria-label="Demo guide" hidden>
+  <div class="ch"><span id="coachStep"></span><span><button type="button" id="coachReset">Reset demo data</button><button type="button" id="coachMin" aria-expanded="true">Hide ▾</button><button type="button" id="coachExit">Exit demo</button></span></div>
+  <h3 class="ct" id="coachTitle"></h3>
+  <div class="cb" id="coachBody"></div>
+  <div class="tries" id="coachTries"></div>
+  <div class="res" id="coachRes" aria-live="polite" hidden></div>
+  <div class="nav"><button type="button" id="coachBack">Back</button><button type="button" class="pri" id="coachNext">Next</button></div>
+</div>
+<script>
+/* ---- Model (reproduced from Group17 notebook on the project CSV; see notes) ---- */
+const MODEL = {"features": ["HighBP", "HighChol", "CholCheck", "BMI", "Smoker", "Stroke", "HeartDiseaseorAttack", "PhysActivity", "Fruits", "Veggies", "HvyAlcoholConsump", "AnyHealthcare", "NoDocbcCost", "GenHlth", "MentHlth", "PhysHlth", "DiffWalk", "Sex", "Age", "Education", "Income", "CardioRiskCount", "BMI_Category", "BMI_x_Age"], "mean": [0.4282137142179814, 0.4245145103617219, 0.9626918745925443, 28.266461210217507, 0.44319820620715544, 0.04053813785337521, 0.09417906319761354, 0.757309508287402, 0.6340800885043165, 0.8105454473616626, 0.055962188111183545, 0.9512337264663466, 0.08404452873426974, 2.511433453841443, 3.193059918212529, 4.244532685355301, 0.16830636717438116, 0.440239830893538, 8.036073411169719, 5.051541911140085, 6.053137161935242, 0.987445425630692, 2.234269740611233, 226.5429433611885], "scale": [0.49481989569299084, 0.49426909761188736, 0.18951577555981258, 6.125760414722284, 0.49676307856151625, 0.19721763925358188, 0.29207767332138457, 0.4287094784873498, 0.4816871701287825, 0.39186927044991016, 0.22984869286770385, 0.21537902427881475, 0.2774545835341421, 1.067809334154897, 7.425245728278221, 8.72234100393708, 0.3741381214778087, 0.4964158762452779, 3.055324080064893, 0.9835619974589723, 2.071435689366615, 0.9687528187849759, 1.1296678780190827, 96.30395159857068], "coef": [0.21609932936538054, 0.18911524259744097, 0.23231231873424846, 0.11481548989383042, 0.0026887384155012206, -0.010304485050907542, 0.0038308412092007073, -0.009575017206785405, -0.025574537780271422, -0.008093326618428898, -0.14633715539433853, 0.010363658069440779, 0.030581688642034744, 0.5832763383212739, -0.020396630194500477, -0.05085297555866439, 0.01686507127724832, 0.12569367422706806, 0.09463170062029826, -0.044014832374341124, -0.13185730954099692, 0.20592424145463104, 0.18346305648201222, 0.42118893065294993], "intercept": -0.5961842120758325};
+const FEATS = MODEL.features;
+
+const AGE_LABELS = ['18–24','25–29','30–34','35–39','40–44','45–49','50–54','55–59','60–64','65–69','70–74','75–79','80+'];
+const GEN_LABELS = ['', 'excellent', 'very good', 'good', 'fair', 'poor'];
+const EDU_LABELS = ['', 'Never attended or kindergarten only', 'Grades 1–8', 'Grades 9–11', 'High school graduate or GED', 'Some college or technical school', 'College graduate'];
+const INC_LABELS = ['', 'Under $10,000', '$10,000–$14,999', '$15,000–$19,999', '$20,000–$24,999', '$25,000–$34,999', '$35,000–$49,999', '$50,000–$74,999', '$75,000 or more'];
+
+/* Referral settings, per 1,000 adults (5-fold CV) - poster / build prompt figures */
+const SETTINGS = [
+  { key: 'Narrower', cutoff: 0.60, referred: 260, found: 101, missed: 56, fp: 159 },
+  { key: 'Standard', cutoff: 0.50, referred: 350, found: 120, missed: 37, fp: 229 },
+  { key: 'Wider',    cutoff: 0.40, referred: 440, found: 134, missed: 24, fp: 310 }
+];
+const PREVALENCE_PER_1000 = 158;
+
+function bmiCategory(b) {            // edges 0, 18.5, 25, 30, 35, 40, inf (lower edge included)
+  if (b < 18.5) return 0;
+  if (b < 25) return 1;
+  if (b < 30) return 2;
+  if (b < 35) return 3;
+  if (b < 40) return 4;
+  return 5;
+}
+function bmiFromHW(feet, inches, pounds) {
+  const total = feet * 12 + inches;
+  if (!(total > 0) || !(pounds > 0)) return NaN;
+  return Math.round(703 * pounds / (total * total));   // survey BMI is a whole number
+}
+function engineered(inp) {
+  return {
+    CardioRiskCount: inp.HighBP + inp.HighChol + inp.HeartDiseaseorAttack + inp.Stroke,
+    BMI_x_Age: inp.BMI * inp.Age,
+    BMI_Category: bmiCategory(inp.BMI)
+  };
+}
+function fullVector(inp) {
+  const all = Object.assign({}, inp, engineered(inp));
+  return FEATS.map(f => all[f]);
+}
+function contributions(inp) {          // per-feature log-odds contribution relative to an average respondent
+  const x = fullVector(inp);
+  return x.map((v, i) => MODEL.coef[i] * (v - MODEL.mean[i]) / MODEL.scale[i]);
+}
+function logit(inp) {
+  const c = contributions(inp);
+  let z = MODEL.intercept;
+  for (const v of c) z += v;
+  return z;
+}
+function prob(inp) { return 1 / (1 + Math.exp(-logit(inp))); }
+
+function tierOf(p) {
+  if (p >= SETTINGS[0].cutoff) return 'High';
+  if (p >= SETTINGS[1].cutoff) return 'Medium';
+  return 'Low';
+}
+
+/* Plain-language top reasons: risk-raising contributions only, related inputs combined */
+function topReasons(inp, n) {
+  const c = contributions(inp);
+  const at = f => c[FEATS.indexOf(f)];
+  const cardio = at('CardioRiskCount');
+  const present = ['HighBP', 'HighChol', 'HeartDiseaseorAttack', 'Stroke'].filter(f => inp[f] === 1);
+  const share = present.length ? cardio / present.length : 0;
+  const withShare = f => at(f) + (inp[f] === 1 ? share : 0);
+  const items = [
+    { w: at('GenHlth'), t: GEN_LABELS[inp.GenHlth] + ' self-rated health' },
+    { w: at('BMI') + at('BMI_Category') + at('BMI_x_Age') + at('Age'), t: 'BMI ' + inp.BMI + ' at age ' + AGE_LABELS[inp.Age - 1] },
+    { w: withShare('HighBP'), t: 'high blood pressure', on: inp.HighBP === 1 },
+    { w: withShare('HighChol'), t: 'high cholesterol', on: inp.HighChol === 1 },
+    { w: withShare('HeartDiseaseorAttack'), t: 'heart disease or attack', on: inp.HeartDiseaseorAttack === 1 },
+    { w: withShare('Stroke'), t: 'history of stroke', on: inp.Stroke === 1 },
+    { w: at('DiffWalk'), t: 'serious difficulty walking', on: inp.DiffWalk === 1 },
+    { w: at('CholCheck'), t: 'cholesterol checked in past 5 years', on: inp.CholCheck === 1 },
+    { w: at('Income'), t: 'lower income bracket' }
+  ];
+  return items
+    .filter(i => (i.on === undefined || i.on) && i.w >= 0.05)
+    .sort((a, b) => b.w - a.w)
+    .slice(0, n)
+    .map(i => i.t);
+}
+
+/* ---------- CSV import: format, parser, validator ---------- */
+const BIN_COLS = ['HighBP','HighChol','CholCheck','Smoker','Stroke','HeartDiseaseorAttack','PhysActivity','Fruits','Veggies','HvyAlcoholConsump','AnyHealthcare','NoDocbcCost','DiffWalk'];
+const CSV_COLUMNS = [
+  { name: 'patient_id', kind: 'id', what: 'Your own ID for the patient (no names). Must be unique.', allowed: 'Text, up to 24 characters' },
+  { name: 'HighBP', kind: 'bin', what: 'Ever told you have high blood pressure', allowed: '1 = yes, 0 = no' },
+  { name: 'HighChol', kind: 'bin', what: 'Ever told you have high cholesterol', allowed: '1 = yes, 0 = no' },
+  { name: 'CholCheck', kind: 'bin', what: 'Cholesterol checked in the past 5 years', allowed: '1 = yes, 0 = no' },
+  { name: 'Smoker', kind: 'bin', what: 'Smoked at least 100 cigarettes in your life', allowed: '1 = yes, 0 = no' },
+  { name: 'Stroke', kind: 'bin', what: 'Ever told you had a stroke', allowed: '1 = yes, 0 = no' },
+  { name: 'HeartDiseaseorAttack', kind: 'bin', what: 'Coronary heart disease or heart attack', allowed: '1 = yes, 0 = no' },
+  { name: 'PhysActivity', kind: 'bin', what: 'Physical activity in the past 30 days (not job)', allowed: '1 = yes, 0 = no' },
+  { name: 'Fruits', kind: 'bin', what: 'Eats fruit one or more times a day', allowed: '1 = yes, 0 = no' },
+  { name: 'Veggies', kind: 'bin', what: 'Eats vegetables one or more times a day', allowed: '1 = yes, 0 = no' },
+  { name: 'HvyAlcoholConsump', kind: 'bin', what: 'Heavy drinker (men 14+ drinks/week, women 7+)', allowed: '1 = yes, 0 = no' },
+  { name: 'AnyHealthcare', kind: 'bin', what: 'Has any health coverage', allowed: '1 = yes, 0 = no' },
+  { name: 'NoDocbcCost', kind: 'bin', what: 'Skipped seeing a doctor in the past year because of cost', allowed: '1 = yes, 0 = no' },
+  { name: 'DiffWalk', kind: 'bin', what: 'Serious difficulty walking or climbing stairs', allowed: '1 = yes, 0 = no' },
+  { name: 'GenHlth', kind: 'num', min: 1, max: 5, int: true, what: 'General health', allowed: '1 excellent, 2 very good, 3 good, 4 fair, 5 poor' },
+  { name: 'Age', kind: 'num', min: 1, max: 13, int: true, what: 'Age group', allowed: '1 = 18–24, 2 = 25–29, … 12 = 75–79, 13 = 80+' },
+  { name: 'Education', kind: 'num', min: 1, max: 6, int: true, what: 'Education level', allowed: '1 = never attended … 6 = college graduate' },
+  { name: 'Income', kind: 'num', min: 1, max: 8, int: true, what: 'Household income bracket', allowed: '1 = under $10,000 … 8 = $75,000 or more' },
+  { name: 'Sex', kind: 'sex', what: 'Sex', allowed: '0 = female, 1 = male' },
+  { name: 'height_in', kind: 'num', min: 48, max: 84, int: false, what: 'Height in inches (5 ft 8 in = 68)', allowed: '48 to 84' },
+  { name: 'weight_lb', kind: 'num', min: 70, max: 700, int: false, what: 'Weight in pounds', allowed: '70 to 700' },
+  { name: 'MentHlth', kind: 'num', min: 0, max: 30, int: true, what: 'Days of poor mental health in the past 30', allowed: '0 to 30' },
+  { name: 'PhysHlth', kind: 'num', min: 0, max: 30, int: true, what: 'Days of poor physical health in the past 30', allowed: '0 to 30' }
+];
+const CSV_SAMPLE_ROWS = [
+  ['SAMPLE-1',1,0,1,0,0,0,1,1,1,0,1,0,0,4,8,5,6,0,68,224,0,0],
+  ['SAMPLE-2',1,1,1,1,0,1,0,0,1,0,1,0,1,5,11,4,4,1,69,205,5,30]
+];
+function templateCsv() {
+  return [CSV_COLUMNS.map(c => c.name).join(',')].concat(CSV_SAMPLE_ROWS.map(r => r.join(','))).join('\r\n') + '\r\n';
+}
+
+function parseCsv(text) {            // RFC 4180: quotes, escaped quotes, CRLF/LF, BOM
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cur); cur = ''; rows.push(row); row = [];
+    } else cur += ch;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+function parseBin(v) {
+  const s = String(v).trim().toLowerCase();
+  if (['1', 'yes', 'y', 'true'].includes(s)) return 1;
+  if (['0', 'no', 'n', 'false'].includes(s)) return 0;
+  return null;
+}
+function parseSex(v) {
+  const s = String(v).trim().toLowerCase();
+  if (['0', 'f', 'female'].includes(s)) return 0;
+  if (['1', 'm', 'male'].includes(s)) return 1;
+  return null;
+}
+/* Returns { headerProblems, ignoredCols, accepted:[{id,inp}], rejected:[{row,id,problems}], skippedSamples, total } */
+function validateCsv(text, takenIds) {
+  const out = { headerProblems: [], ignoredCols: [], accepted: [], rejected: [], skippedSamples: 0, total: 0 };
+  const rows = parseCsv(text);
+  if (rows.length === 0) { out.headerProblems.push('The file is empty.'); return out; }
+  const header = rows[0].map(h => h.trim());
+  const idx = {};
+  header.forEach((h, i) => { const hit = CSV_COLUMNS.find(c => c.name.toLowerCase() === h.toLowerCase()); if (hit && !(hit.name in idx)) idx[hit.name] = i; else if (!hit) out.ignoredCols.push(h); });
+  const missing = CSV_COLUMNS.filter(c => !(c.name in idx)).map(c => c.name);
+  if (missing.length) { out.headerProblems.push('Missing column' + (missing.length > 1 ? 's' : '') + ': ' + missing.join(', ') + '. Download the template to see the required columns.'); return out; }
+  const seen = new Set(takenIds || []);
+  let auto = 1;
+  for (let r = 1; r < rows.length; r++) {
+    const cells = rows[r], rowNum = r + 1, problems = [];
+    out.total++;
+    const get = n => (cells[idx[n]] === undefined ? '' : String(cells[idx[n]]).trim());
+    let id = get('patient_id');
+    if (/^sample(-|_|\s|$)/i.test(id)) { out.skippedSamples++; out.total--; continue; }
+    if (!id) { while (seen.has('P-' + String(auto).padStart(4, '0'))) auto++; id = 'P-' + String(auto).padStart(4, '0'); }
+    if (id.length > 24) problems.push('patient_id is longer than 24 characters');
+    if (seen.has(id)) problems.push('patient_id “' + id + '” is already used');
+    const inp = {};
+    for (const c of CSV_COLUMNS) {
+      if (c.kind === 'id') continue;
+      const raw = get(c.name);
+      if (raw === '') { problems.push(c.name + ' is blank'); continue; }
+      if (c.kind === 'bin') { const v = parseBin(raw); if (v === null) problems.push(c.name + ' must be 1 or 0 (got “' + raw + '”)'); else inp[c.name] = v; }
+      else if (c.kind === 'sex') { const v = parseSex(raw); if (v === null) problems.push('Sex must be 0 (female) or 1 (male) (got “' + raw + '”)'); else inp[c.name] = v; }
+      else {
+        const v = Number(raw);
+        if (!isFinite(v)) problems.push(c.name + ' must be a number (got “' + raw + '”)');
+        else if (c.int && !Number.isInteger(v)) problems.push(c.name + ' must be a whole number (got ' + raw + ')');
+        else if (v < c.min || v > c.max) problems.push(c.name + ' must be ' + c.min + ' to ' + c.max + ' (got ' + raw + ')');
+        else inp[c.name] = v;
+      }
+    }
+    if (!problems.length) {
+      const bmi = bmiFromHW(0, Number(get('height_in')), Number(get('weight_lb')));
+      if (isNaN(bmi) || bmi < 12 || bmi > 70) problems.push('BMI from height and weight is ' + (isNaN(bmi) ? 'not a number' : bmi) + ', outside 12 to 70. Check height_in and weight_lb');
+      else {
+        inp.BMI = bmi; delete inp.height_in; delete inp.weight_lb;
+      }
+    }
+    if (problems.length) out.rejected.push({ row: rowNum, id: get('patient_id') || '(blank)', problems });
+    else { seen.add(id); out.accepted.push({ id, inp: orderInputs(inp) }); }
+  }
+  return out;
+}
+function orderInputs(i) {   // same key order as the intake form
+  const keys = ['HighBP','HighChol','CholCheck','Smoker','Stroke','HeartDiseaseorAttack','PhysActivity','Fruits','Veggies','HvyAlcoholConsump','AnyHealthcare','NoDocbcCost','DiffWalk','GenHlth','Age','Education','Income','Sex','BMI','MentHlth','PhysHlth'];
+  const o = {}; keys.forEach(k => { o[k] = i[k]; }); return o;
+}
+
+/* ---- App ---- */
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('en-US');
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const BINARY = [
+  ['HighBP', 'High blood pressure'],
+  ['HighChol', 'High cholesterol'],
+  ['CholCheck', 'Cholesterol check in past 5 years'],
+  ['Smoker', 'Smoked 100+ cigarettes, ever'],
+  ['Stroke', 'Ever had a stroke'],
+  ['HeartDiseaseorAttack', 'Heart disease or heart attack'],
+  ['PhysActivity', 'Physically active, past 30 days'],
+  ['Fruits', 'Eats fruit daily'],
+  ['Veggies', 'Eats vegetables daily'],
+  ['HvyAlcoholConsump', 'Heavy drinking'],
+  ['AnyHealthcare', 'Has health coverage'],
+  ['NoDocbcCost', 'Skipped a doctor due to cost'],
+  ['DiffWalk', 'Serious difficulty walking'],
+  ['FamHx', 'Family history of diabetes']
+];
+const WEIGHT_LABELS = {
+  HighBP: 'High blood pressure', HighChol: 'High cholesterol', CholCheck: 'Cholesterol check in past 5 years',
+  BMI: 'BMI', Smoker: 'Smoked 100+ cigarettes', Stroke: 'Stroke', HeartDiseaseorAttack: 'Heart disease or attack',
+  PhysActivity: 'Physically active', Fruits: 'Fruit daily', Veggies: 'Vegetables daily', HvyAlcoholConsump: 'Heavy drinking',
+  AnyHealthcare: 'Has health coverage', NoDocbcCost: 'Skipped doctor due to cost', GenHlth: 'Poor self-rated health',
+  MentHlth: 'Poor mental-health days', PhysHlth: 'Poor physical-health days', DiffWalk: 'Difficulty walking', Sex: 'Male',
+  Age: 'Age group', Education: 'Higher education', Income: 'Higher income', CardioRiskCount: 'Cardio risk count',
+  BMI_Category: 'BMI category', BMI_x_Age: 'BMI × Age'
+};
+const STATUS = [['waiting', 'Waiting for test'], ['scheduled', 'Test scheduled'], ['tested', 'Test done'], ['declined', 'Declined'], ['diagnosed', 'Already diagnosed']];
+const isActive = r => (r.status || 'waiting') === 'waiting' || r.status === 'scheduled';
+const isRefer = (r, s) => isActive(r) && (r.p >= s.cutoff || !!r.flag);
+const HINTS = {
+  HighBP: 'A doctor or nurse has told you this.', HighChol: 'A doctor or nurse has told you this.',
+  CholCheck: 'Cholesterol checked by a doctor in the past 5 years.', Smoker: 'At least 100 cigarettes (about 5 packs) in your whole life.',
+  Stroke: 'A doctor or nurse has told you this.', HeartDiseaseorAttack: 'Coronary heart disease or a heart attack.',
+  PhysActivity: 'Any exercise outside of your job, such as walking or gardening.', Fruits: 'One or more times a day.', Veggies: 'One or more times a day.',
+  HvyAlcoholConsump: 'Men: more than 14 drinks a week. Women: more than 7.', AnyHealthcare: 'Insurance, a prepaid plan, or a government plan such as Medicare.',
+  NoDocbcCost: 'In the past 12 months, you needed a doctor but could not afford one.', DiffWalk: 'Serious difficulty walking or climbing stairs.',
+  FamHx: 'Recorded for your care team.'
+};
+const SELECTS = ['GenHlth', 'Age', 'Income', 'Education', 'Sex'];
+const NUMS = ['ft', 'inch', 'lb', 'MentHlth', 'PhysHlth'];
+
+/* ---------- Forms and patients ---------- */
+function blankForm() {
+  const f = {};
+  BINARY.forEach(([k]) => { f[k] = null; });
+  SELECTS.concat(NUMS).forEach(k => { f[k] = null; });
+  f.name = '';
+  return f;
+}
+const DEMO_PATIENT = {   // the example patient used in demo mode
+  HighBP: 1, HighChol: 0, CholCheck: 1, Smoker: 0, Stroke: 0, HeartDiseaseorAttack: 0, PhysActivity: 1,
+  Fruits: 1, Veggies: 1, HvyAlcoholConsump: 0, AnyHealthcare: 1, NoDocbcCost: 0, DiffWalk: 0,
+  GenHlth: 4, Age: 8, Education: 5, Income: 6, Sex: 0, ft: 5, inch: 8, lb: 224, MentHlth: 0, PhysHlth: 0, FamHx: 1, name: 'Jordan Example'
+};
+function missingCount(f) {
+  let n = 0;
+  if (!f.name || !f.name.trim()) n++;
+  BINARY.forEach(([k]) => { if (f[k] === null) n++; });
+  SELECTS.forEach(k => { if (f[k] === null) n++; });
+  if (f.ft === null || f.inch === null || f.lb === null) n++;
+  if (f.MentHlth === null) n++;
+  if (f.PhysHlth === null) n++;
+  return n;
+}
+function toInputs(f) {
+  return {
+    HighBP: f.HighBP, HighChol: f.HighChol, CholCheck: f.CholCheck, Smoker: f.Smoker, Stroke: f.Stroke,
+    HeartDiseaseorAttack: f.HeartDiseaseorAttack, PhysActivity: f.PhysActivity, Fruits: f.Fruits, Veggies: f.Veggies,
+    HvyAlcoholConsump: f.HvyAlcoholConsump, AnyHealthcare: f.AnyHealthcare, NoDocbcCost: f.NoDocbcCost, DiffWalk: f.DiffWalk,
+    GenHlth: f.GenHlth, Age: f.Age, Education: f.Education, Income: f.Income, Sex: f.Sex,
+    BMI: bmiFromHW(f.ft, f.inch, f.lb), MentHlth: f.MentHlth, PhysHlth: f.PhysHlth
+  };
+}
+function snap(f, id, src) {
+  const inp = toInputs(f);
+  const p = prob(inp);
+  return { id, name: (f.name || '').trim(), famHx: src === 'manual' ? f.FamHx : null, status: 'waiting', flag: false, note: '', at: src === 'manual' ? Date.now() : null, example: src === 'example', src, inp, p, score: Math.round(p * 100), tier: tierOf(p), reasons: topReasons(inp, 3) };
+}
+function makeExamples() {
+  const base = Object.assign({}, DEMO_PATIENT, { HighBP: 0, HighChol: 0, Smoker: 0, Stroke: 0, HeartDiseaseorAttack: 0, DiffWalk: 0, PhysActivity: 1, PhysHlth: 0 });
+  const mk = (id, over) => snap(Object.assign({}, base, over), id, 'example');
+  return [
+    mk('Example A', { HighBP: 1, HighChol: 1, CholCheck: 1, Smoker: 1, DiffWalk: 1, GenHlth: 4, Age: 9, ft: 5, inch: 7, lb: 250, Income: 3, Education: 4, PhysHlth: 15, PhysActivity: 0 }),
+    mk('Example B', { GenHlth: 2, Age: 6, ft: 5, inch: 5, lb: 165, Income: 7, Education: 6, HighBP: 0, CholCheck: 1 }),
+    mk('Example C', { HighBP: 1, HighChol: 1, HeartDiseaseorAttack: 1, DiffWalk: 1, CholCheck: 1, GenHlth: 5, Age: 11, ft: 5, inch: 9, lb: 205, Income: 4, Education: 4, PhysHlth: 30, PhysActivity: 0 })
+  ];
+}
+
+const state = {
+  app: 'live', tab: 'patient', capMode: 'budget', setting: null, manual: false,
+  form: blankForm(), list: [], nextId: 1, showN: 50, sel: null, submitted: false, liveSnap: null, openIds: [], unlocked: false, pinHash: null, fails: 0, lockUntil: 0, filter: 'all', q: '', storageOK: true, savedAt: null
+};
+
+/* ---------- Capacity ---------- */
+function capacity() {
+  const cost = Math.max(0, parseFloat($('cost').value) || 0);
+  const due = Math.max(0, Math.round(parseFloat($('due').value) || 0));
+  let tests;
+  if (state.capMode === 'budget') {
+    const budget = Math.max(0, parseFloat($('budget').value) || 0);
+    tests = cost > 0 ? Math.floor(budget / cost) : 0;
+  } else {
+    tests = Math.max(0, Math.round(parseFloat($('tests').value) || 0));
+  }
+  return { cost, due, tests, share: due > 0 ? tests / due : 0 };
+}
+function fitIndex(cap) {
+  let idx = -1;
+  SETTINGS.forEach((s, i) => { if (cap.due > 0 && s.referred / 1000 <= cap.share + 1e-9) idx = i; });
+  return idx;
+}
+const scaled = (per1000, due) => Math.round(per1000 * due / 1000);
+
+/* ---------- Patient tab ---------- */
+function buildIntake() {
+  $('toggles').innerHTML = BINARY.map(([k, label]) =>
+    `<div class="tog"><div class="tl"><span class="tlabel">${label}</span>${HINTS[k] ? `<span class="hint">${HINTS[k]}</span>` : ''}</div>
+      <div class="seg" role="group" aria-label="${label}">
+        <button type="button" data-k="${k}" data-v="1">Yes</button>
+        <button type="button" data-k="${k}" data-v="0">No</button>
+      </div></div>`).join('');
+  $('toggles').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]'); if (!b) return;
+    state.form[b.dataset.k] = +b.dataset.v; refresh();
+  });
+  const ph = '<option value="">Select…</option>';
+  $('GenHlth').innerHTML = ph + [1, 2, 3, 4, 5].map(v => `<option value="${v}">${v} · ${GEN_LABELS[v][0].toUpperCase() + GEN_LABELS[v].slice(1)}</option>`).join('');
+  $('Age').innerHTML = ph + AGE_LABELS.map((t, i) => `<option value="${i + 1}">${t}</option>`).join('');
+  $('Income').innerHTML = ph + INC_LABELS.slice(1).map((t, i) => `<option value="${i + 1}">${t}</option>`).join('');
+  $('Education').innerHTML = ph + EDU_LABELS.slice(1).map((t, i) => `<option value="${i + 1}">${t}</option>`).join('');
+  $('pname').addEventListener('input', e => { state.form.name = e.target.value; refresh(); });
+  SELECTS.forEach(k => $(k).addEventListener('change', e => { state.form[k] = e.target.value === '' ? null : +e.target.value; refresh(); }));
+  NUMS.forEach(k => $(k).addEventListener('input', e => {
+    const raw = e.target.value;
+    let v = raw === '' ? null : parseFloat(raw);
+    if (v !== null && isNaN(v)) v = null;
+    if (v !== null && (k === 'MentHlth' || k === 'PhysHlth')) v = Math.min(30, Math.max(0, Math.round(v)));
+    state.form[k] = v; refresh();
+  }));
+}
+function syncIntake() {
+  const f = state.form;
+  document.querySelectorAll('#toggles button').forEach(b => b.setAttribute('aria-pressed', String(f[b.dataset.k] === +b.dataset.v)));
+  if (document.activeElement !== $('pname')) $('pname').value = f.name || '';
+  SELECTS.forEach(k => { $(k).value = f[k] === null ? '' : String(f[k]); });
+  NUMS.forEach(k => { if (document.activeElement !== $(k)) $(k).value = f[k] === null ? '' : f[k]; });
+  const left = missingCount(f);
+  const bmi = (f.ft !== null && f.inch !== null && f.lb !== null) ? bmiFromHW(f.ft, f.inch, f.lb) : NaN;
+  const bmiBad = f.ft !== null && f.lb !== null && (isNaN(bmi) || bmi < 12 || bmi > 70);
+  $('bmiWarn').hidden = !bmiBad;
+  const ready = left === 0 && !bmiBad && !isNaN(bmi);
+  $('addBtn').disabled = !ready;
+  $('leftMsg').textContent = ready ? 'All set. Ready to submit.' : (left ? `${left} item${left === 1 ? '' : 's'} left` : 'Please check your height and weight.');
+  $('patientForm').hidden = state.submitted;
+  $('thanks').hidden = !state.submitted;
+  return ready;
+}
+function submitCheckin() {
+  if (!syncIntake()) return;
+  let id = $('pid').value.trim();
+  if (!id) { id = 'P-' + String(state.nextId).padStart(3, '0'); }
+  while (state.list.some(r => r.id === id)) { state.nextId++; id = 'P-' + String(state.nextId).padStart(3, '0'); }
+  state.nextId++;
+  state.list.push(snap(state.form, id, 'manual'));
+  state.sel = id; state.submitted = true; $('pid').value = '';
+  refresh();
+  clearTimeout(thanksT);
+  if (state.app === 'live') thanksT = setTimeout(() => { if (state.submitted && state.app === 'live') newCheckin(); }, 20000);
+}
+let thanksT = null;
+function newCheckin() {
+  state.form = state.app === 'demo' ? Object.assign({}, DEMO_PATIENT) : blankForm();
+  state.submitted = false; $('pid').value = ''; refresh();
+}
+
+/* ---------- Clinic tab: weights ---------- */
+function weightTag(w) { const a = Math.abs(w); return a >= 0.40 ? 'Big' : a >= 0.18 ? 'Medium' : 'Small'; }
+function setWeightsOpen(open) {
+  document.querySelectorAll('#weights .wsmall').forEach(r => { r.hidden = !open; });
+  const nSmall = document.querySelectorAll('#weights .wsmall').length;
+  const total = document.querySelectorAll('#weights .wrow').length;
+  $('wToggle').setAttribute('aria-expanded', String(open));
+  $('wToggle').textContent = open ? 'Show fewer (Big and Medium only)' : `Show all ${total} weights (${nSmall} smaller ones hidden)`;
+}
+function buildWeights() {
+  const rows = FEATS.map((f, i) => ({ f, w: MODEL.coef[i] })).sort((a, b) => Math.abs(b.w) - Math.abs(a.w));
+  const max = Math.abs(rows[0].w);
+  $('weights').innerHTML = rows.map(r => {
+    const tag = weightTag(r.w);
+    const txt = (r.w >= 0 ? '+' : '−') + Math.abs(r.w).toFixed(2);
+    return `<div class="wrow${tag === 'Small' ? ' wsmall' : ''}"${tag === 'Small' ? ' hidden' : ''}><span class="wname">${WEIGHT_LABELS[r.f]}</span>
+      <span class="wbar"><i class="${r.w >= 0 ? 'up' : 'down'}" style="width:${Math.max(1.5, Math.abs(r.w) / max * 100)}%"></i></span>
+      <span class="wval">${txt}</span><span class="tag ${tag.toLowerCase()}">${tag}</span></div>`;
+  }).join('');
+  $('wToggle').addEventListener('click', () => { setWeightsOpen($('wToggle').getAttribute('aria-expanded') !== 'true'); if (state.app === 'demo') renderCoachRes(); });
+  setWeightsOpen(false);
+}
+
+/* ---------- Clinic tab: score of the selected patient ---------- */
+function selected() { return state.list.find(r => r.id === state.sel) || null; }
+function renderScore() {
+  const r = selected();
+  const chip = $('tierChip');
+  if (!r) {
+    $('who').textContent = 'No patient selected yet. Patients appear here after they finish the check-in or after you import a CSV.';
+    $('scoreNum').textContent = '–'; chip.textContent = '—'; chip.className = 'tier-chip low';
+    document.querySelectorAll('#tierBar span').forEach(s => s.classList.remove('on'));
+    $('reasons').textContent = '—'; return;
+  }
+  $('who').innerHTML = `Viewing <b>${esc(r.id)}</b>${r.example ? ' (Example)' : ''}. Pick another patient with “View” in the list in section 5.`;
+  $('scoreNum').textContent = r.score;
+  chip.textContent = r.tier + ' risk'; chip.className = 'tier-chip ' + r.tier.toLowerCase();
+  document.querySelectorAll('#tierBar span').forEach(s => s.classList.toggle('on', s.dataset.t === r.tier));
+  $('reasons').textContent = r.reasons.length ? r.reasons.join(' · ') : 'No strong risk-raising answers.';
+}
+
+/* ---------- Clinic tab: capacity, settings, recommendation ---------- */
+function renderCapacity() {
+  const cap = capacity();
+  $('budgetRow').hidden = state.capMode !== 'budget';
+  $('testsRow').hidden = state.capMode !== 'tests';
+  $('testsOut').textContent = fmt(cap.tests);
+  $('shareOut').textContent = cap.due > 0 ? Math.round(cap.share * 100) + '%' : '—';
+  $('capSentence').textContent = cap.due > 0
+    ? `That covers ${Math.round(cap.share * 100)}% of the patients due this month.`
+    : 'Enter the number of patients due for screening.';
+  document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === state.capMode)));
+  return cap;
+}
+function renderSettings(cap) {
+  const fit = fitIndex(cap);
+  if (!state.manual || state.setting == null) state.setting = fit >= 0 ? fit : 0;
+  document.querySelectorAll('#settingSeg button').forEach(b => {
+    const i = +b.dataset.i;
+    b.setAttribute('aria-pressed', String(i === state.setting));
+    b.querySelector('.fitmark').hidden = i !== fit;
+  });
+  const due = cap.due;
+  $('cmpBody').innerHTML = SETTINGS.map((s, i) => {
+    const n = scaled(s.referred, due);
+    return `<tr class="${i === state.setting ? 'sel' : ''}">
+      <th scope="row">${s.key}${i === fit ? ' <span class="fit">fits</span>' : ''}${i === state.setting ? ' <span class="chosen">selected</span>' : ''}</th>
+      <td>${s.referred / 10}% <small>(${fmt(n)})</small></td>
+      <td>${fmt(scaled(s.found, due))}</td><td>${fmt(scaled(s.missed, due))}</td><td>${fmt(scaled(s.fp, due))}</td></tr>`;
+  }).join('');
+  $('cmpNote').textContent = `Scaled to ${fmt(due)} patients due. About ${PREVALENCE_PER_1000} in 1,000 adults have diabetes or prediabetes (≈ ${fmt(scaled(PREVALENCE_PER_1000, due))} of your patients if they look like the survey).`;
+  $('fitNote').textContent = cap.due === 0 ? '' : fit >= 0
+    ? `Default: ${SETTINGS[fit].key}, the widest setting your tests can cover.`
+    : `Your tests cover less than the Narrower setting (26%). Narrower is shown, and you are short on tests.`;
+  $('resetSetting').hidden = !state.manual;
+  document.querySelectorAll('.hl-setting').forEach(e => { e.textContent = SETTINGS[state.setting].key; });
+  return fit;
+}
+function recFigures(cap) {
+  const s = SETTINGS[state.setting];
+  const N = scaled(s.referred, cap.due);
+  const found = scaled(s.found, cap.due), missed = scaled(s.missed, cap.due);
+  const next = SETTINGS[state.setting + 1];
+  let widenHtml, widenText;
+  if (!next) { widenHtml = widenText = 'Already at the widest setting.'; }
+  else {
+    const extra = scaled(next.referred, cap.due) - N;
+    const extraFound = scaled(next.found, cap.due) - found;
+    widenHtml = `<b>Widen to ${next.key}</b>: add ${fmt(extra)} tests (${money(extra * cap.cost)}) to find about ${fmt(extraFound)} more cases.`;
+    widenText = `Widen to ${next.key}: add ${fmt(extra)} tests (${money(extra * cap.cost)}) to find about ${fmt(extraFound)} more cases.`;
+  }
+  return { s, N, found, missed, diff: cap.tests - N, widenHtml, widenText, fp: scaled(s.fp, cap.due) };
+}
+function renderRecommendation(cap) {
+  const r = recFigures(cap);
+  const real = state.list.filter(x => !x.example && isActive(x));
+  const referReal = real.filter(x => isRefer(x, r.s)).length;
+  const plan = `Planning estimate for ${fmt(cap.due)} patients due: about <b>${fmt(r.found)}</b> cases found and <b>${fmt(r.missed)}</b> missed at <b>${r.s.key}</b>. ` +
+    (r.diff >= 0 ? `<b>${fmt(r.diff)}</b> test${r.diff === 1 ? '' : 's'} left over.` : `<b>${fmt(-r.diff)}</b> test${r.diff === -1 ? '' : 's'} short.`);
+  if (real.length) {
+    const left = cap.tests - referReal;
+    $('recHead').textContent = referReal ? `Test these ${fmt(referReal)} patient${referReal === 1 ? '' : 's'} first` : `No waiting patients need a test at ${r.s.key}`;
+    $('recSub').innerHTML = `Of <b>${fmt(real.length)}</b> patient${real.length === 1 ? '' : 's'} still waiting, <b>${fmt(referReal)}</b> score at or above the ${r.s.key} cutoff or are flagged. ` +
+      (left >= 0 ? `You can run ${fmt(cap.tests)} tests, so <b>${fmt(left)}</b> would be left over.` : `You can run ${fmt(cap.tests)} tests, so you are <b>${fmt(-left)}</b> short.`) +
+      `<br><span class="muted">${plan}</span>`;
+    $('a1').innerHTML = `Of <b>${fmt(real.length)}</b> waiting patient${real.length === 1 ? '' : 's'}, test the <b>${fmt(referReal)}</b> referred at ${r.s.key}, highest score first.`;
+    $('a2').innerHTML = `Planning estimate: about <b>${fmt(r.found)}</b> found and <b>${fmt(r.missed)}</b> missed at ${r.s.key}, for ${fmt(cap.due)} patients due.`;
+  } else {
+    $('recHead').textContent = `Test these ${fmt(r.N)} patients first`;
+    $('recSub').innerHTML = `Expect about <b>${fmt(r.found)}</b> cases found and <b>${fmt(r.missed)}</b> missed at <b>${r.s.key}</b>. ` +
+      (r.diff >= 0
+        ? `<b>${fmt(r.diff)}</b> test${r.diff === 1 ? '' : 's'} left over: give them to the next ${fmt(r.diff)} on the list.`
+        : `You are <b>${fmt(-r.diff)}</b> test${r.diff === -1 ? '' : 's'} short for this setting.`) +
+      `<br><span class="muted">Planning estimate only: no real patients have checked in yet.</span>`;
+    $('a1').innerHTML = `Test the top <b>${fmt(r.N)}</b> of ${fmt(cap.due)} patients due, highest score first.`;
+    $('a2').innerHTML = `About <b>${fmt(r.found)}</b> found and <b>${fmt(r.missed)}</b> missed at ${r.s.key}.`;
+  }
+  $('a3').innerHTML = r.widenHtml;
+  $('widen').innerHTML = r.widenHtml;
+}
+
+/* ---------- Ranked list ---------- */
+function stSelect(r, cls) {
+  return `<select class="${cls}" data-st="${esc(r.id)}" aria-label="Status for ${esc(r.id)}">${STATUS.map(([v, l]) => `<option value="${v}"${(r.status || 'waiting') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+}
+function renderList() {
+  const s = SETTINGS[state.setting];
+  const all = state.list.slice().sort((a, b) => b.p - a.p);
+  const q = state.q.trim().toLowerCase();
+  const rows = all.filter(r => (state.filter !== 'refer' || isRefer(r, s)) && (state.filter !== 'open' || isActive(r)) &&
+    (!q || (r.id + ' ' + (r.name || '')).toLowerCase().includes(q)));
+  const shown = rows.slice(0, state.showN);
+  $('listBody').innerHTML = shown.map(r => {
+    const refer = isRefer(r, s);
+    return `<tr class="${refer ? 'refer' : ''}${isActive(r) ? '' : ' inactive'}${r.id === state.sel ? ' viewing' : ''}">
+      <td>${all.indexOf(r) + 1}</td>
+      <td><button class="linkbtn" type="button" data-view="${esc(r.id)}" title="View score in section 2">${esc(r.id)}</button>${r.name ? ` <span class="muted">${esc(r.name)}</span>` : ''}${r.example ? ' <span class="ex">Example</span>' : ''}${r.src === 'import' ? ' <span class="ex">CSV</span>' : ''}${r.flag ? ' <span class="ex">Flagged</span>' : ''}</td>
+      <td class="num">${r.score}</td>
+      <td><span class="tier-chip sm ${r.tier.toLowerCase()}">${r.tier}</span></td>
+      <td>${refer ? '<span class="referbadge">Refer</span>' : '<span class="muted">—</span>'}</td>
+      <td>${stSelect(r, 'stsel')}</td>
+      <td class="why">${r.reasons.join(' · ') || '—'}</td>
+      <td><button class="x" type="button" data-id="${esc(r.id)}" aria-label="Remove ${esc(r.id)}">✕</button></td></tr>`;
+  }).join('') || `<tr><td colspan="8" class="muted">${all.length ? 'No patients match this search or filter.' : 'No patients yet. Patients appear here after they finish the check-in, or when you import a CSV.'}</td></tr>`;
+  const nRefer = all.filter(r => isRefer(r, s)).length, nOpen = all.filter(isActive).length;
+  $('listCount').textContent = all.length
+    ? `Showing ${fmt(shown.length)} of ${fmt(rows.length)} patients${rows.length !== all.length ? ` (filtered from ${fmt(all.length)})` : ''}. ${fmt(nRefer)} referred at ${s.key}; ${fmt(nOpen)} still waiting for a test.`
+    : '';
+  $('moreBtn').hidden = rows.length <= state.showN;
+  $('clearBtn').hidden = all.length === 0;
+}
+function setOpen(id, on) {
+  const i = state.openIds.indexOf(id);
+  if (on && i < 0) state.openIds.push(id);
+  if (!on && i >= 0) state.openIds.splice(i, 1);
+  document.querySelectorAll('#ciList details').forEach(d => { if (d.dataset.id === id) d.open = on; });
+}
+function renderCheckins() {
+  document.querySelectorAll('#ciList details').forEach(d => {   // the page itself is the source of truth for what is open
+    const id = d.dataset.id, i = state.openIds.indexOf(id);
+    if (d.open && i < 0) state.openIds.push(id);
+    if (!d.open && i >= 0) state.openIds.splice(i, 1);
+  });
+  const rows = state.list.filter(r => r.src === 'manual');
+  $('ciLead').textContent = rows.length
+    ? `${rows.length} patient${rows.length === 1 ? '' : 's'} checked in, in the order they arrived (first in line at the top). Click a name to see the score and update the status.`
+    : 'No patients have checked in yet. Completed check-ins appear here with name, patient ID and risk score.';
+  const tm = r => r.at ? new Date(r.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  $('ciList').innerHTML = rows.map((r, i) => `<details class="pt${isActive(r) ? '' : ' inactive'}" data-id="${esc(r.id)}"${state.openIds.includes(r.id) ? ' open' : ''}>
+    <summary><span class="pq">${i + 1}</span><span class="pn">${esc(r.name || '(no name)')}</span><span class="pi">ID ${esc(r.id)}${tm(r) ? ' · ' + tm(r) : ''}</span><span class="ps">${r.score}</span><span class="tier-chip sm ${r.tier.toLowerCase()}">${r.tier}</span></summary>
+    <div class="pb"><div class="row"><span class="big">${r.score}</span><span class="sub">ranking score out of 100,<br>not a % chance</span><span class="tier-chip ${r.tier.toLowerCase()}">${r.tier} risk</span></div>
+    <div class="sub">Top reasons</div><div>${esc(r.reasons.join(' · ') || 'No strong risk-raising answers.')}</div>
+    <div class="sub" style="margin-top:8px">Family history of diabetes</div><div><b>${r.famHx === 1 ? 'Yes' : r.famHx === 0 ? 'No' : 'Not answered'}</b> <span class="muted">(recorded for the care team; not part of the score)</span></div>
+    <div class="pctl"><label class="f">Status${stSelect(r, '')}</label>
+      <label class="f">Note (optional)<input type="text" data-note="${esc(r.id)}" maxlength="140" value="${esc(r.note || '')}"></label>
+      <label class="chk"><input type="checkbox" data-flag="${esc(r.id)}"${r.flag ? ' checked' : ''}> Flag for review (always refer)</label></div>
+    <div style="margin-top:10px"><button class="btn ghost" type="button" data-view="${esc(r.id)}">See full score in section 2</button></div></div></details>`).join('');
+}
+function exportCsv() {
+  const s = SETTINGS[state.setting];
+  const heads = ['Rank', 'Patient', 'Name', 'Family history of diabetes (not scored)', 'Example', 'Ranking score (0-100)', 'Tier', 'Refer at ' + s.key, 'Status', 'Flagged for review', 'Note', 'Checked in at', 'Top reasons'].concat(Object.keys(state.list[0] ? state.list[0].inp : {}));
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const rows = state.list.slice().sort((a, b) => b.p - a.p).map((r, i) =>
+    [i + 1, r.id, r.name || '', r.famHx === 1 ? 'Yes' : r.famHx === 0 ? 'No' : '', r.example ? 'Yes' : 'No', r.score, r.tier, isRefer(r, s) ? 'Yes' : 'No', (STATUS.find(x => x[0] === (r.status || 'waiting')) || ['', ''])[1], r.flag ? 'Yes' : 'No', r.note || '', r.at ? new Date(r.at).toISOString() : '', r.reasons.join('; ')].concat(Object.values(r.inp)).map(q).join(','));
+  const csv = [heads.map(q).join(',')].concat(rows).join('\n');
+  $('csvText').value = csv; $('csvBox').hidden = false;
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'diabetes-risk-triage-list.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { /* download blocked: use the copy box */ }
+}
+function copyText(id, btn) {
+  const t = $(id); t.select();
+  try { navigator.clipboard.writeText(t.value).then(() => { btn.textContent = 'Copied'; }, () => { document.execCommand && document.execCommand('copy'); }); }
+  catch (e) { try { document.execCommand('copy'); } catch (e2) { /* selected for manual copy */ } }
+}
+
+/* ---------- CSV import ---------- */
+function showReport(html) { $('importReport').innerHTML = html; $('importReport').hidden = false; }
+function aucOf(pr) {
+  const n = pr.length, idx = pr.map((_, i) => i).sort((x, y) => pr[x].p - pr[y].p), rank = new Array(n);
+  for (let i = 0; i < n;) { let j = i; while (j + 1 < n && pr[idx[j + 1]].p === pr[idx[i]].p) j++; const avg = (i + j) / 2 + 1; for (let k = i; k <= j; k++) rank[idx[k]] = avg; i = j + 1; }
+  let pos = 0, sum = 0; pr.forEach((x, k) => { if (x.y === 1) { pos++; sum += rank[k]; } });
+  const neg = n - pos; return pos && neg ? (sum - pos * (pos + 1) / 2) / (pos * neg) : null;
+}
+function outcomeReport(text, items) {
+  const rows = parseCsv(text); if (!rows.length) return '';
+  const head = rows[0].map(h => h.trim().toLowerCase());
+  const ci = head.indexOf('a1c_positive'), ii = head.indexOf('patient_id'); if (ci < 0 || ii < 0) return '';
+  const lab = {}; rows.slice(1).forEach(r => { const v = (r[ci] || '').trim(); if (v === '0' || v === '1') lab[(r[ii] || '').trim()] = +v; });
+  const L = items.filter(r => r.id in lab).map(r => ({ p: r.p, y: lab[r.id] }));
+  if (L.length < 20) return `<div class="sub">The a1c_positive column was found for only ${L.length} patient${L.length === 1 ? '' : 's'}. At least 20 are needed to check the ranking against your results.</div>`;
+  const pos = L.filter(x => x.y === 1).length, auc = aucOf(L);
+  return `<div class="outchk"><b>Checked against your own lab results</b> (${fmt(L.length)} patients with an a1c_positive answer, ${fmt(pos)} positive = ${Math.round(pos / L.length * 100)}%).
+    <div class="sub" style="margin:4px 0 8px">Ranking quality in your data: <b>${auc === null ? 'n/a' : Math.round(auc * 100) + ' in 100'}</b> (our survey data: 82 in 100). The values are used only for this check, never for scoring.</div>
+    <div class="scroll"><table><thead><tr><th>Setting</th><th>Referred</th><th>Found</th><th>Missed</th><th>Share of referred who were positive</th></tr></thead><tbody>${
+      SETTINGS.map(s => { const ref = L.filter(x => x.p >= s.cutoff), f = ref.filter(x => x.y === 1).length; return `<tr><th scope="row">${s.key}</th><td>${fmt(ref.length)}</td><td>${fmt(f)}</td><td>${fmt(pos - f)}</td><td>${ref.length ? Math.round(f / ref.length * 100) + '%' : '—'}</td></tr>`; }).join('')
+    }</tbody></table></div></div>`;
+}
+function doImport(text, name) {
+  const keep = state.list.filter(r => r.src === 'manual');
+  const res = validateCsv(text, keep.map(r => r.id));
+  if (res.headerProblems.length) {
+    showReport(`<div class="rep bad"><b>Could not import ${esc(name)}.</b><ul>${res.headerProblems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>`);
+    return;
+  }
+  const items = res.accepted.map(a => {
+    const p = prob(a.inp);
+    return { id: a.id, example: false, src: 'import', status: 'waiting', flag: false, note: '', at: null, inp: a.inp, p, score: Math.round(p * 100), tier: tierOf(p), reasons: topReasons(a.inp, 3) };
+  });
+  state.list = keep.concat(items); state.showN = 50;
+  const n = items.length;
+  const tiers = { Low: 0, Medium: 0, High: 0 }; items.forEach(r => tiers[r.tier]++);
+  const share = c => n ? Math.round(items.filter(r => r.p >= c).length / n * 100) : 0;
+  const rej = res.rejected;
+  let html = `<div class="rep ${rej.length ? 'warnrep' : 'good'}"><b>${esc(name)}: ${fmt(n)} patient${n === 1 ? '' : 's'} scored${rej.length ? `, ${fmt(rej.length)} row${rej.length === 1 ? '' : 's'} rejected` : ''}.</b>`;
+  if (res.skippedSamples) html += `<div class="sub">Skipped ${res.skippedSamples} template sample row${res.skippedSamples === 1 ? '' : 's'} (patient_id starting with SAMPLE).</div>`;
+  const ign = res.ignoredCols.filter(c => c.trim().toLowerCase() !== 'a1c_positive');
+  if (ign.length) html += `<div class="sub">Ignored columns the dashboard does not use: ${ign.map(esc).join(', ')}.</div>`;
+  if (n) {
+    html += `<div class="repstats"><span>Low <b>${tiers.Low}</b></span><span>Medium <b>${tiers.Medium}</b></span><span>High <b>${tiers.High}</b></span></div>
+      <div class="sub">Share of these patients at or above each cutoff: Narrower <b>${share(SETTINGS[0].cutoff)}%</b> · Standard <b>${share(SETTINGS[1].cutoff)}%</b> · Wider <b>${share(SETTINGS[2].cutoff)}%</b>. In our survey data the shares were 26%, 35% and 44%.</div>
+      <div class="sub">Patients due set to ${fmt(n)}. Examples were replaced by this import.</div>`;
+  }
+  if (rej.length) {
+    html += `<table class="errs"><thead><tr><th>Row</th><th>Patient</th><th>Problem</th></tr></thead><tbody>` +
+      rej.slice(0, 25).map(r => `<tr><td>${r.row}</td><td>${esc(r.id)}</td><td>${r.problems.map(esc).join('; ')}</td></tr>`).join('') +
+      `</tbody></table>` + (rej.length > 25 ? `<div class="sub">…and ${fmt(rej.length - 25)} more rejected rows. Fix the rows above and re-upload.</div>` : '<div class="sub">Rejected rows are not scored. Fix them and re-upload the file.</div>');
+  }
+  html += outcomeReport(text, items);
+  html += '</div>';
+  showReport(html);
+  if (n) {
+    $('due').value = n; state.manual = false;
+    state.sel = items.slice().sort((a, b) => b.p - a.p)[0].id;
+  }
+  refresh();
+}
+function initImport() {
+  const csv = templateCsv();
+  $('tplText').value = csv;
+  $('tplLink').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  $('tplLink').setAttribute('download', 'diabetes-risk-triage-template.csv');
+  $('tplCopy').addEventListener('click', () => copyText('tplText', $('tplCopy')));
+  $('copyBtn').addEventListener('click', () => copyText('csvText', $('copyBtn')));
+  $('guideBody').innerHTML = CSV_COLUMNS.map(c => `<tr><th scope="row"><code>${c.name}</code></th><td>${c.what}</td><td>${c.allowed}</td></tr>`).join('');
+  $('csvFile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => doImport(String(rd.result), f.name);
+    rd.onerror = () => showReport('<div class="rep bad"><b>Could not read that file.</b></div>');
+    rd.readAsText(f); e.target.value = '';
+  });
+  $('moreBtn').addEventListener('click', () => { state.showN += 100; renderList(); });
+  $('clearBtn').addEventListener('click', () => { state.list = []; state.sel = null; refresh(); });
+  $('csvBtn').addEventListener('click', () => { if (state.list.length) exportCsv(); });
+}
+
+/* ---------- Tabs and refresh ---------- */
+function h53(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+const hashPin = pin => h53('dxrt|' + pin);
+const KEY = 'dxrt.v1';
+let saveT = null, idleT = null;
+function save() {
+  if (state.app !== 'live') return;
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      list: state.list, nextId: state.nextId, capMode: state.capMode, pin: state.pinHash, sel: state.sel,
+      cap: { budget: $('budget').value, cost: $('cost').value, due: $('due').value, tests: $('tests').value }
+    }));
+    state.storageOK = true; state.savedAt = new Date();
+  } catch (e) { state.storageOK = false; }
+  renderSaveNote();
+}
+function saveSoon() { if (state.app === 'live') { clearTimeout(saveT); saveT = setTimeout(save, 400); } }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!d) return;
+    if (Array.isArray(d.list)) { state.list = d.list; state.nextId = d.nextId || 1; state.sel = d.sel; }
+    state.pinHash = d.pin || null; state.capMode = d.capMode || 'budget';
+    if (d.cap) { $('budget').value = d.cap.budget; $('cost').value = d.cap.cost; $('due').value = d.cap.due; $('tests').value = d.cap.tests; }
+  } catch (e) { /* storage unavailable or unreadable: start fresh */ }
+}
+function renderSaveNote() {
+  const el = $('saveNote'); if (!el) return;
+  el.textContent = state.app !== 'live' ? 'Demo mode: nothing is saved.'
+    : state.storageOK ? (state.savedAt ? `Saved on this device only, at ${state.savedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Other devices cannot see it. Use Export for a permanent copy.` : 'Check-ins are saved on this device only. Other devices cannot see them. Use Export for a permanent copy.')
+    : 'This browser blocked saving, so a refresh will erase check-ins. Use Export often.';
+}
+function wipeAll() {
+  try { localStorage.removeItem(KEY); } catch (e) { /* nothing to remove */ }
+  state.list = makeExamples(); state.sel = state.list.slice().sort((a, b) => b.p - a.p)[0].id; state.pinHash = null; state.nextId = 1;
+  state.openIds = []; state.unlocked = false; state.savedAt = null;
+  $('importReport').hidden = true; $('csvBox').hidden = true;
+}
+function lockNow() {
+  clearTimeout(idleT);
+  if (state.app === 'live') { state.unlocked = false; if (state.tab === 'clinic') setTab('patient'); }
+}
+function bumpIdle() {
+  clearTimeout(idleT);
+  if (state.app === 'live' && state.unlocked) idleT = setTimeout(lockNow, 120000);
+}
+function showLock() {
+  $('lockSet').hidden = !!state.pinHash; $('lockEnter').hidden = !state.pinHash;
+  $('lockMsg').textContent = state.pinHash ? 'Care team only. Enter the clinic PIN to continue.' : 'Set a clinic PIN. Staff will need it each time they open this side.';
+  ['pin1', 'pin2', 'pinIn'].forEach(id => { $(id).value = ''; });
+  $('lockErr').textContent = ''; $('forgotBox').hidden = true; $('pinForgotGo').textContent = 'Erase everything and reset the PIN'; $('pinForgotGo').dataset.arm = '';
+}
+function setTab(t) {
+  if (t === 'patient' && state.app === 'live') { state.unlocked = false; clearTimeout(idleT); }
+  const locked = t === 'clinic' && state.app === 'live' && !state.unlocked;
+  state.tab = t;
+  $('panelPatient').hidden = t !== 'patient';
+  $('panelClinic').hidden = t !== 'clinic' || locked;
+  $('panelLock').hidden = !locked;
+  if (locked) showLock();
+  $('tabPatient').setAttribute('aria-selected', String(t === 'patient'));
+  $('tabClinic').setAttribute('aria-selected', String(t === 'clinic'));
+  bumpIdle();
+  refresh();
+}
+function tryUnlock() {
+  const now = Date.now();
+  if (now < state.lockUntil) { $('lockErr').textContent = `Too many wrong tries. Wait ${Math.ceil((state.lockUntil - now) / 1000)} seconds.`; return; }
+  if (hashPin($('pinIn').value) === state.pinHash) { state.unlocked = true; state.fails = 0; setTab('clinic'); return; }
+  state.fails++;
+  if (state.fails >= 5) { state.lockUntil = now + 30000; state.fails = 0; $('lockErr').textContent = 'Too many wrong tries. Wait 30 seconds.'; }
+  else $('lockErr').textContent = 'That PIN is not right.';
+  $('pinIn').value = '';
+}
+function setPin() {
+  const a1 = $('pin1').value, a2 = $('pin2').value;
+  if (!/^\d{4,8}$/.test(a1)) { $('lockErr').textContent = 'Use 4 to 8 digits.'; return; }
+  if (a1 !== a2) { $('lockErr').textContent = 'The two PINs do not match.'; return; }
+  state.pinHash = hashPin(a1); state.unlocked = true; save(); setTab('clinic');
+}
+function refresh() {
+  syncIntake();
+  renderScore();
+  const cap = renderCapacity();
+  renderSettings(cap);
+  renderRecommendation(cap);
+  renderList();
+  renderCheckins();
+  renderSaveNote();
+  saveSoon();
+  if (state.app === 'demo') renderCoachRes();
+}
+
+/* ---------- Live / demo state ---------- */
+function capture() {
+  return JSON.parse(JSON.stringify({
+    form: state.form, capMode: state.capMode, setting: state.setting, manual: state.manual, list: state.list,
+    nextId: state.nextId, showN: state.showN, sel: state.sel, submitted: state.submitted, tab: state.tab, openIds: state.openIds,
+    cap: { budget: $('budget').value, cost: $('cost').value, due: $('due').value, tests: $('tests').value },
+    report: $('importReport').innerHTML, reportHidden: $('importReport').hidden, pid: $('pid').value,
+    wOpen: $('wToggle').getAttribute('aria-expanded') === 'true'
+  }));
+}
+function applyState(s) {
+  state.form = s.form; state.capMode = s.capMode; state.setting = s.setting; state.manual = s.manual; state.list = s.list;
+  state.nextId = s.nextId; state.showN = s.showN; state.sel = s.sel; state.submitted = s.submitted; state.openIds = s.openIds || [];
+  $('budget').value = s.cap.budget; $('cost').value = s.cap.cost; $('due').value = s.cap.due; $('tests').value = s.cap.tests;
+  $('importReport').innerHTML = s.report; $('importReport').hidden = s.reportHidden; $('pid').value = s.pid;
+  $('csvBox').hidden = true;
+  setWeightsOpen(s.wOpen);
+}
+function demoDefaults() {
+  state.filter = 'all'; state.q = ''; $('listFilter').value = 'all'; $('listSearch').value = '';
+  const ex = makeExamples();
+  applyState({
+    form: Object.assign({}, DEMO_PATIENT), capMode: 'budget', setting: null, manual: false, list: ex, nextId: 1, showN: 50,
+    sel: ex.slice().sort((a, b) => b.p - a.p).find(r => r.id === 'Example A').id, submitted: false, tab: 'patient', openIds: [],
+    cap: { budget: '6000', cost: '20', due: '1000', tests: '300' }, report: '', reportHidden: true, pid: '', wOpen: false
+  });
+}
+function setApp(m) {
+  if (m === state.app) return;
+  if (m === 'demo') {
+    state.liveSnap = capture();
+    state.app = 'demo';
+    demoDefaults();
+    startTour();
+  } else {
+    endTour();
+    state.app = 'live'; state.unlocked = false;
+    if (state.liveSnap) applyState(state.liveSnap);
+    setTab(state.liveSnap ? state.liveSnap.tab : 'patient');
+  }
+  $('modeLive').setAttribute('aria-pressed', String(m === 'live'));
+  $('modeDemo').setAttribute('aria-pressed', String(m === 'demo'));
+  $('demoBar').hidden = m !== 'demo';
+  document.body.classList.toggle('demo', m === 'demo');
+  try { history.replaceState(null, '', m === 'demo' ? '#demo' : location.pathname + location.search); } catch (e) { /* hash not allowed here */ }
+  refresh();
+}
+
+/* ---------- Demo tour ---------- */
+const tour = { i: 0, min: false };
+function highlight(sel) {
+  document.querySelectorAll('.demo-target').forEach(e => e.classList.remove('demo-target'));
+  const el = sel && document.querySelector(sel);
+  if (el) { el.classList.add('demo-target'); try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { el.scrollIntoView(); } }
+}
+function figs() { const cap = capacity(); const fit = fitIndex(cap); return { cap, fit, r: recFigures(cap) }; }
+const firstMine = () => state.list.filter(x => x.src === 'manual')[0];
+const STEPS = [
+  { title: 'Welcome to Diabetes Risk Triage', tab: 'patient', target: null,
+    body: `<p>This tool helps a clinic decide <b>which patients get a diabetes lab test (A1C) first</b> this month, when it can’t test everyone.</p>
+      <p>It has two sides: a <b>Patient check-in</b> where patients answer 22 questions, and a <b>Clinic dashboard</b> where the care team sees scores and decides how many to test. This tour uses made-up example data. Nothing is saved, and your real entries are untouched.</p>
+      <p>Use <b>Back</b> and <b>Next</b> to move through 14 short steps. <b>Try it</b> buttons let you change a number and watch what happens.</p>` },
+  { title: 'Patient side: the check-in', tab: 'patient', target: '#sPatient',
+    enter() { state.submitted = false; state.form = Object.assign({}, DEMO_PATIENT); },
+    body: `<p>Patients (or front-desk staff) answer 14 yes/no questions and a few quick picks. <b>No lab test is needed up front.</b> Patients never see a score on this side.</p>
+      <p>Each question has a one-line definition under it, and staff can measure height and weight for accuracy. The last question, <b>family history of diabetes</b>, is recorded for the care team but does not change the score.</p>
+      <p>An example patient (name included) is filled in. In live mode every field starts empty, and Submit turns on once all questions are answered.</p>`,
+    tries: [{ label: 'Submit this check-in', run() { submitCheckin(); } }],
+    res() { return state.submitted ? '<b>Submitted.</b> It was sent to the clinic side. Look for it on the next steps.' : 'Press the button to send this example check-in to the clinic.'; } },
+  { title: 'Keeping the two sides apart', tab: 'patient', target: '.tabs',
+    body: `<p>Patients should never see other patients’ names or scores. In <b>Live mode</b> the <b>Clinic dashboard</b> is protected by a <b>clinic PIN</b> (4 to 8 digits) that staff set the first time they open it.</p>
+      <p>The clinic side <b>locks again</b> when someone returns to the Patient tab, or after 2 minutes without use. After a patient submits, the thank-you screen clears itself after 20 seconds so the next patient starts fresh.</p>
+      <p>If the PIN is forgotten, resetting it <b>erases the saved check-ins</b> on that device. This is a front-desk lock, not strong security, so use it on a device the clinic controls. The lock is turned off in this demo so you can look around.</p>` },
+  { title: 'Clinic side: checked-in patients', tab: 'clinic', target: '#sCheckins',
+    enter() { if (!state.list.some(x => x.src === 'manual')) { state.form = Object.assign({}, DEMO_PATIENT); submitCheckin(); } },
+    body: `<p>Every patient who finishes the check-in appears here in a queue, <b>first to check in at the top</b>, numbered 1, 2, 3 as they arrive, with <b>name, patient ID, check-in time and risk score</b>.</p>
+      <p><b>Click a name</b> to open that patient. Inside you can set a <b>status</b> (waiting, test scheduled, test done, declined, already diagnosed), add a <b>note</b>, or <b>flag for review</b>, which always refers the patient even if their score is low. Patients who are done, declined or already diagnosed <b>stop counting</b> toward the tests you need.</p>`,
+    tries: [
+      { label: 'Open the first patient', run() { const r = firstMine(); if (r) setOpen(r.id, true); } },
+      { label: 'Mark: Already diagnosed', run() { const r = firstMine(); if (r) r.status = 'diagnosed'; } },
+      { label: 'Mark: Waiting for test', run() { const r = firstMine(); if (r) { r.status = 'waiting'; r.flag = false; } } },
+      { label: 'Flag for review', run() { const r = firstMine(); if (r) r.flag = true; } },
+      { label: 'Close all', run() { state.openIds.slice().forEach(id => setOpen(id, false)); } }],
+    res() {
+      const r = firstMine(); if (!r) return '';
+      const st = (STATUS.find(x => x[0] === (r.status || 'waiting')) || ['', ''])[1];
+      return `<b>#1 ${esc(r.name || r.id)}</b> (ID ${esc(r.id)}): score <b>${r.score}</b>, ${r.tier}. Status: <b>${st}</b>${r.flag ? ', flagged for review' : ''}. ` +
+        (isActive(r) ? 'Still counted as waiting.' : 'No longer counted as waiting.') + `<br>Recommendation now reads: <b>${esc($('recHead').textContent)}</b>`;
+    } },
+  { title: 'Clinic side: what drives risk', tab: 'clinic', target: '#sWeights',
+    body: `<p>The score comes from a simple model where every answer has a <b>weight</b>. This lets a clinician explain any score.</p>
+      <p><b>Gold bars raise risk, gray bars lower it.</b> Big (0.40 and up) and Medium (0.18 to 0.39) weights do most of the work: self-rated health, BMI with age, blood pressure, cholesterol.</p>
+      <p>These are associations, not causes. For example, a cholesterol check mostly marks contact with care.</p>`,
+    tries: [{ label: 'Show all 24 weights', run() { setWeightsOpen(true); } }, { label: 'Show fewer', run() { setWeightsOpen(false); } }],
+    res() { const n = document.querySelectorAll('#weights .wrow:not([hidden])').length; return `Showing ${n} of 24 weights.`; } },
+  { title: 'Risk score: one number per patient', tab: 'clinic', target: '#sScore',
+    enter() { const mine = state.list.find(r => r.src === 'manual'); state.sel = mine ? mine.id : 'Example A'; },
+    body: `<p>Each patient gets a <b>ranking score from 0 to 100</b>. It is <b>not a percent chance</b>. Its job is to put patients in order.</p>
+      <p><b>Tiers:</b> High (60 and up) is referred even at the tightest setting. Medium (50 to 59) is referred at Standard or Wider. Low is not referred.</p>
+      <p>The “top reasons” explain the score in plain words. And <b>82 in 100</b> means: pick one person with diabetes or prediabetes and one without, and the score ranks the first higher 82 times in 100.</p>`,
+    tries: [{ label: 'View Example A', run() { state.sel = 'Example A'; } }, { label: 'View Example B', run() { state.sel = 'Example B'; } }],
+    res() { const r = selected(); return r ? `<b>${esc(r.id)}:</b> score ${r.score}, ${r.tier} tier. Why: ${esc(r.reasons.join(' · ') || 'no strong risk-raising answers')}.` : ''; } },
+  { title: 'Clinic capacity: what can we afford?', tab: 'clinic', target: '#sCapacity',
+    body: `<p>Enter the clinic’s <b>monthly budget</b>, the <b>cost per test</b> and the <b>patients due</b>. The page works out how many tests you can run and <b>what share of patients that covers</b>.</p>
+      <p>Prefer to count test kits? Switch to “Tests on hand”. These dollar figures are your own inputs, not our data.</p>`,
+    tries: [{ label: '$3,000 budget', run() { $('budget').value = 3000; state.manual = false; } }, { label: '$6,000 budget', run() { $('budget').value = 6000; state.manual = false; } }, { label: '$9,000 budget', run() { $('budget').value = 9000; state.manual = false; } }],
+    res() { const { cap, fit } = figs(); return `${money(parseFloat($('budget').value) || 0)} ÷ ${money(cap.cost)} = <b>${fmt(cap.tests)} tests</b>, which covers <b>${Math.round(cap.share * 100)}%</b> of ${fmt(cap.due)} patients. ` + (fit >= 0 ? `That fits <b>${SETTINGS[fit].key}</b>.` : 'That is below even the Narrower setting (26%).'); } },
+  { title: 'Pick a setting: how wide to cast the net', tab: 'clinic', target: '#sSetting',
+    enter() { state.manual = false; },
+    body: `<p>The page <b>picks the widest setting your tests can cover</b> (marked “fits”). You can override it.</p>
+      <p>How to read the table, per your patients due: <b>Referred</b> = sent for a lab test. <b>Found</b> = referred patients who really have diabetes or prediabetes. <b>Missed</b> = at-risk patients not referred. <b>False +</b> = referred patients who turn out not to have it.</p>
+      <p>Wider finds more cases and misses fewer, but sends more people for tests that come back fine.</p>`,
+    tries: [{ label: 'Narrower', run() { state.setting = 0; state.manual = true; } }, { label: 'Standard', run() { state.setting = 1; state.manual = true; } }, { label: 'Wider', run() { state.setting = 2; state.manual = true; } }],
+    res() { const { cap, r } = figs(); return `<b>${r.s.key}:</b> refer ${fmt(r.N)} of ${fmt(cap.due)} patients. About ${fmt(r.found)} cases found, ${fmt(r.missed)} missed, ${fmt(r.fp)} referred who don’t have it. You can test ${fmt(cap.tests)}, so you are ` + (r.diff >= 0 ? `${fmt(r.diff)} tests to spare.` : `<b>${fmt(-r.diff)} tests short</b>.`); } },
+  { title: 'Recommendation: who to test first', tab: 'clinic', target: '#sRec',
+    enter() { state.manual = false; },
+    body: `<p>The result is a headline such as <b>“Test these N patients first.”</b> Once real patients have checked in, N counts <b>your real waiting patients</b> who score at or above the cutoff (or are flagged), and compares it with the tests you can run: <b>left over or short</b>.</p>
+      <p>Beneath it, the <b>planning estimate</b> uses our survey numbers for the patients due you entered, to show cases found and missed. Before anyone has checked in, the headline is that estimate.</p>
+      <p>The yellow bar <b>prices the next step up</b>: extra tests, dollar cost and extra cases found. That is the number to bring when asking for more budget.</p>`,
+    tries: [{ label: 'Use Narrower', run() { state.setting = 0; state.manual = true; } }, { label: 'Use Standard', run() { state.setting = 1; state.manual = true; } }, { label: 'Use Wider', run() { state.setting = 2; state.manual = true; } }],
+    res() { const { r } = figs(); return `<b>${esc($('recHead').textContent)}</b><br>${r.widenHtml}`; } },
+  { title: 'The ranked list: work the queue', tab: 'clinic', target: '#listAnchor',
+    enter() { state.filter = 'all'; state.q = ''; $('listFilter').value = 'all'; $('listSearch').value = ''; state.showN = 50; },
+    body: `<p>This is every patient, <b>highest score first</b>. <b>Refer</b> badges follow the setting you picked. Use the <b>Status</b> menu to track each person, and the <b>✕</b> to remove one.</p>
+      <p>With a long list, <b>search</b> by name or ID, or filter to <b>Referred only</b> or <b>Still waiting for a test</b>. Click a patient ID to see their full score in section 2. Patients not referred keep their score for the next visit.</p>`,
+    tries: [
+      { label: 'Show referred only', run() { state.filter = 'refer'; $('listFilter').value = 'refer'; } },
+      { label: 'Show all', run() { state.filter = 'all'; state.q = ''; $('listFilter').value = 'all'; $('listSearch').value = ''; } },
+      { label: 'Search “Example B”', run() { state.q = 'Example B'; $('listSearch').value = 'Example B'; } },
+      { label: 'Mark Example A: test done', run() { const r = state.list.find(x => x.id === 'Example A'); if (r) r.status = 'tested'; } }],
+    res() { return $('listCount').textContent; } },
+  { title: 'Saving, exporting and erasing', tab: 'clinic', target: '#saveNote',
+    body: `<p>In Live mode, check-ins, statuses and notes are <b>saved in this browser on this device only</b>. A refresh keeps them, but <b>other computers and tablets cannot see them</b>.</p>
+      <p>For a permanent copy, use <b>Export list to CSV</b> (it includes status, notes, flags and check-in time). <b>Erase all saved data</b> wipes everything on the device, so use it when a shared tablet changes hands. Nothing is saved in this demo.</p>`,
+    tries: [{ label: 'Export list to CSV', run() { if (state.list.length) exportCsv(); } }],
+    res() { return $('csvBox').hidden ? 'Press the button to see the export box.' : 'The export appears below the list. If the browser blocks the download, copy it from the box.'; } },
+  { title: 'Bring in many patients with a CSV', tab: 'clinic', target: '#importBlock',
+    body: `<p>Clinics can upload a spreadsheet saved as CSV. Download the <b>template</b> to see exactly which 23 columns are needed. Every row is checked, and bad rows are rejected with the reason. The file is read in your browser and is not uploaded anywhere.</p>
+      <p><b>Optional check:</b> add a column named <code>a1c_positive</code> (1 = lab confirmed, 0 = not) and the report compares our ranking with <b>your own lab results</b>. It is never used for scoring.</p>`,
+    tries: [
+      { label: 'Import 5 rows (1 has an error)', run() { doImport(demoCsv(), 'sample.csv'); } },
+      { label: 'Import 24 rows with lab results', run() { doImport(demoCsvOutcome(), 'sample-with-results.csv'); } }],
+    res() {
+      const rep = $('importReport'); if (rep.hidden || !rep.innerHTML) return 'Press a button to see the import report.';
+      const o = rep.querySelector('.outchk .sub');
+      return o ? `Lab-result check: ${esc(o.textContent)}` : 'Four patients were scored and one row was rejected for an out-of-range answer. Use “Reset demo data” to restore the examples.';
+    } },
+  { title: 'Know the limits', tab: 'clinic', target: '#sLimits',
+    body: `<p>This is a <b>triage aid, not a diagnosis</b>: every referral is confirmed with a lab test.</p>
+      <p>Scores rank patients and are not a chance. The model comes from 2015 survey data, so results assume your patients look like the survey. Answers are self-reported, and weights are associations, not causes.</p>\n      <p>Saved check-ins stay on one device, and the PIN is a front-desk lock, so a shared secure record needs your clinic’s own backend and privacy review.</p>` },
+  { title: 'You’re ready', tab: 'clinic', target: null,
+    body: `<p>To use it for real: switch to <b>Live mode</b>, set the <b>clinic PIN</b> the first time you open the clinic side, have patients complete the <b>Patient check-in</b>, enter your own budget and patient count, then read the recommendation and work the ranked list.</p>
+      <p>Everything you changed in this demo is discarded when you leave.</p>`,
+    tries: [{ label: 'Go to Live mode', run() { setApp('live'); } }] }
+];
+function demoCsv() {
+  const h = CSV_COLUMNS.map(c => c.name).join(',');
+  return [h,
+    'D-001,1,1,1,0,0,1,0,1,1,0,1,0,1,5,11,4,3,0,64,210,2,25',
+    'D-002,0,0,1,0,0,0,1,1,1,0,1,0,0,2,5,6,7,1,70,175,0,0',
+    'D-003,1,0,1,1,0,0,1,0,1,0,1,1,0,3,9,4,5,1,69,240,0,3',
+    'D-004,0,0,1,0,0,0,1,1,1,0,1,0,0,2,4,6,8,0,65,130,0,0',
+    'D-005,1,1,1,0,0,0,1,1,1,0,1,0,0,9,8,5,6,0,67,200,0,0'].join('\n');
+}
+function demoCsvOutcome() {
+  const h = CSV_COLUMNS.map(c => c.name).join(',') + ',a1c_positive';
+  const hi = '1,1,1,0,0,1,0,1,1,0,1,0,1,5,11,4,3,0,64,210,2,25', mid = '1,0,1,1,0,0,1,0,1,0,1,1,0,3,9,4,5,1,69,240,0,3', lo = '0,0,1,0,0,0,1,1,1,0,1,0,0,2,4,6,8,0,65,130,0,0';
+  const lab = { hi: [1, 1, 1, 1, 1, 1, 1, 0], mid: [1, 1, 1, 1, 0, 0, 0, 0], lo: [1, 0, 0, 0, 0, 0, 0, 0] };
+  const rows = [];
+  [['H', hi, lab.hi], ['M', mid, lab.mid], ['L', lo, lab.lo]].forEach(([k, row, ls]) => ls.forEach((y, i) => rows.push(`${k}-${String(i + 1).padStart(2, '0')},${row},${y}`)));
+  return [h].concat(rows).join('\n');
+}
+function renderCoachRes() {
+  const st = STEPS[tour.i]; const box = $('coachRes');
+  const html = st && st.res ? st.res() : '';
+  box.hidden = !html; box.innerHTML = html;
+}
+function showStep(i) {
+  tour.i = Math.max(0, Math.min(STEPS.length - 1, i));
+  const st = STEPS[tour.i];
+  if (st.enter) st.enter();
+  setTab(st.tab);
+  $('coachStep').textContent = `Step ${tour.i + 1} of ${STEPS.length}`;
+  $('coachTitle').textContent = st.title;
+  $('coachBody').innerHTML = st.body;
+  $('coachTries').innerHTML = st.tries ? '<span class="lbl">Try it:</span>' + st.tries.map((t, k) => `<button type="button" data-try="${k}">${t.label}</button>`).join('') : '';
+  $('coachBack').disabled = tour.i === 0;
+  $('coachNext').textContent = tour.i === STEPS.length - 1 ? 'Finish' : (tour.i === 0 ? 'Start the tour' : 'Next');
+  renderCoachRes();
+  setTimeout(() => highlight(st.target), 60);
+}
+function startTour() {
+  $('coach').hidden = false; tour.min = false; $('coach').classList.remove('min'); document.body.classList.remove('coach-min');
+  showStep(0);
+}
+function endTour() {
+  state.filter = 'all'; state.q = ''; $('listFilter').value = 'all'; $('listSearch').value = '';
+  $('coach').hidden = true;
+  document.querySelectorAll('.demo-target').forEach(e => e.classList.remove('demo-target'));
+}
+function initTour() {
+  $('coachNext').addEventListener('click', () => { if (tour.i === STEPS.length - 1) setApp('live'); else showStep(tour.i + 1); });
+  $('coachBack').addEventListener('click', () => showStep(tour.i - 1));
+  $('coachExit').addEventListener('click', () => setApp('live'));
+  $('coachReset').addEventListener('click', () => { demoDefaults(); showStep(tour.i); });
+  $('coachMin').addEventListener('click', () => {
+    tour.min = !tour.min; $('coach').classList.toggle('min', tour.min); document.body.classList.toggle('coach-min', tour.min);
+    $('coachMin').textContent = tour.min ? 'Show ▴' : 'Hide ▾'; $('coachMin').setAttribute('aria-expanded', String(!tour.min));
+  });
+  $('coachTries').addEventListener('click', e => {
+    const b = e.target.closest('button[data-try]'); if (!b) return;
+    STEPS[tour.i].tries[+b.dataset.try].run(); refresh();
+    if (state.app === 'demo') { const t = STEPS[tour.i].target; if (t && ['#sSetting', '#sRec', '#sScore', '#sCapacity'].includes(t)) highlight(t); }
+  });
+}
+
+/* ---------- Init ---------- */
+function init() {
+  buildIntake(); buildWeights(); initImport(); initTour();
+  state.list = makeExamples();
+  state.sel = state.list.slice().sort((a, b) => b.p - a.p)[0].id;
+  load();
+  $('tabPatient').addEventListener('click', () => setTab('patient'));
+  $('tabClinic').addEventListener('click', () => setTab('clinic'));
+  $('modeLive').addEventListener('click', () => setApp('live'));
+  $('modeDemo').addEventListener('click', () => setApp('demo'));
+  $('addBtn').addEventListener('click', submitCheckin);
+  $('newBtn').addEventListener('click', newCheckin);
+  document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { state.capMode = b.dataset.m; state.manual = false; refresh(); }));
+  ['budget', 'cost', 'due', 'tests'].forEach(id => $(id).addEventListener('input', () => { state.manual = false; refresh(); }));
+  document.querySelectorAll('#settingSeg button').forEach(b => b.addEventListener('click', () => { state.setting = +b.dataset.i; state.manual = true; refresh(); }));
+  $('resetSetting').addEventListener('click', () => { state.manual = false; refresh(); });
+  $('ciList').addEventListener('toggle', e => {
+    const d = e.target.closest('details'); if (!d) return;
+    const id = d.dataset.id, i = state.openIds.indexOf(id);
+    if (d.open && i < 0) state.openIds.push(id);
+    if (!d.open && i >= 0) state.openIds.splice(i, 1);
+  }, true);
+  $('ciList').addEventListener('click', e => {
+    const v = e.target.closest('button[data-view]');
+    if (v) { state.sel = v.dataset.view; refresh(); $('sScore').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
+  $('pinSet').addEventListener('click', setPin);
+  $('pinGo').addEventListener('click', tryUnlock);
+  $('pinIn').addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+  $('pin2').addEventListener('keydown', e => { if (e.key === 'Enter') setPin(); });
+  $('pinForgot').addEventListener('click', () => { $('forgotBox').hidden = false; });
+  $('pinForgotGo').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Click again to erase all saved check-ins'; return; }
+    wipeAll(); save(); setTab('clinic');
+  });
+  $('wipeBtn').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Click again to erase everything on this device'; return; }
+    b.dataset.arm = ''; b.textContent = 'Erase all saved data'; wipeAll(); save(); setTab('patient');
+  });
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, bumpIdle, true));
+  $('listSearch').addEventListener('input', e => { state.q = e.target.value; state.showN = 50; renderList(); });
+  $('listFilter').addEventListener('change', e => { state.filter = e.target.value; state.showN = 50; renderList(); });
+  const setStatus = (id, v) => { const r = state.list.find(x => x.id === id); if (r) { r.status = v; refresh(); } };
+  $('ciList').addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.st) setStatus(t.dataset.st, t.value);
+    else if (t.dataset.flag) { const r = state.list.find(x => x.id === t.dataset.flag); if (r) { r.flag = t.checked; refresh(); } }
+    else if (t.dataset.note) { const r = state.list.find(x => x.id === t.dataset.note); if (r) { r.note = t.value; saveSoon(); } }
+  });
+  $('listBody').addEventListener('change', e => { if (e.target.dataset.st) setStatus(e.target.dataset.st, e.target.value); });
+  $('listBody').addEventListener('click', e => {
+    const v = e.target.closest('button[data-view]');
+    if (v) { state.sel = v.dataset.view; refresh(); $('sScore').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const b = e.target.closest('button[data-id]');
+    if (b) { state.list = state.list.filter(r => r.id !== b.dataset.id); if (state.sel === b.dataset.id) state.sel = null; refresh(); }
+  });
+  setTab('patient');
+  if (location.hash === '#demo') setApp('demo');
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
