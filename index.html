@@ -104,6 +104,7 @@ tr.refer{background:#fbf3d9}
 .x{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:6px 8px}
 .limits li{margin:8px 0}
 .scroll{overflow-x:auto}
+.byline{font-size:14px;opacity:.85;margin-top:8px}
 footer{color:var(--muted);font-size:14px;padding:6px 0 40px}
 @media(max-width:700px){
   body{font-size:16px}
@@ -208,6 +209,7 @@ body.demo.coach-min{padding-bottom:110px}
     <div class="kicker">Clinic care manager tool</div>
     <h1>Diabetes Risk Triage</h1>
     <p>Score a patient check-in survey, rank patients, and match how many get a lab test (A1C) to what your clinic can afford.</p>
+    <p class="byline">A Purdue student project by Elliot Woo and three teammates. A demonstration, not a medical device.</p>
   </div>
   <div class="modesw" role="group" aria-label="Mode">
     <button type="button" id="modeLive" aria-pressed="true">Live mode</button>
@@ -889,8 +891,10 @@ function recFigures(cap) {
   else {
     const extra = scaled(next.referred, cap.due) - N;
     const extraFound = scaled(next.found, cap.due) - found;
-    widenHtml = `<b>Widen to ${next.key}</b>: add ${fmt(extra)} tests (${money(extra * cap.cost)}) to find about ${fmt(extraFound)} more cases.`;
-    widenText = `Widen to ${next.key}: add ${fmt(extra)} tests (${money(extra * cap.cost)}) to find about ${fmt(extraFound)} more cases.`;
+    const spare = Math.max(0, Math.min(extra, cap.tests - N)), buy = extra - spare;   // use tests already on hand before pricing new ones
+    const need = `add ${fmt(extra)} tests` + (spare ? (buy ? ` (${fmt(spare)} you already have, ${fmt(buy)} more for ${money(buy * cap.cost)})` : ' (you already have enough)') : ` (${money(extra * cap.cost)})`);
+    widenHtml = `<b>Widen to ${next.key}</b>: ${need} to find about ${fmt(extraFound)} more cases.`;
+    widenText = `Widen to ${next.key}: ${need} to find about ${fmt(extraFound)} more cases.`;
   }
   return { s, N, found, missed, diff: cap.tests - N, widenHtml, widenText, fp: scaled(s.fp, cap.due) };
 }
@@ -967,7 +971,7 @@ function renderCheckins() {
   const rows = state.list.filter(r => r.src === 'manual');
   $('ciLead').textContent = rows.length
     ? `${rows.length} patient${rows.length === 1 ? '' : 's'} checked in, in the order they arrived (first in line at the top). Click a name to see the score and update the status.`
-    : 'No patients have checked in yet. Completed check-ins appear here with name, patient ID and risk score.';
+    : (state.app === 'demo' ? 'No one has checked in yet in this demo. The example patients are in the ranked list further down.' : 'No patients have checked in yet.') + ' Completed check-ins appear here with name, patient ID and risk score.';
   const tm = r => r.at ? new Date(r.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
   $('ciList').innerHTML = rows.map((r, i) => `<details class="pt${isActive(r) ? '' : ' inactive'}" data-id="${esc(r.id)}"${state.openIds.includes(r.id) ? ' open' : ''}>
     <summary><span class="pq">${i + 1}</span><span class="pn">${esc(r.name || '(no name)')}</span><span class="pi">ID ${esc(r.id)}${tm(r) ? ' · ' + tm(r) : ''}</span><span class="ps">${r.score}</span><span class="tier-chip sm ${r.tier.toLowerCase()}">${r.tier}</span></summary>
